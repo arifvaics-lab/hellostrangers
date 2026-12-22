@@ -1160,3 +1160,12 @@ button, a, input, select, textarea {
     transition: background 0.15s;
 }
 .search-cancel-btn:hover { background: rgba(255, 255, 255, 0.12); }
+
+
+/* Pulse my mic button when I am speaking */
+.vc-pill-btn.mute.speaking:not(.off) {
+    border-color: #10b981;
+    color: #34d399;
+    box-shadow: 0 0 18px rgba(16, 185, 129, 0.5);
+    animation: voiceRingPulse 0.45s ease-in-out infinite alternate;
+}

@@ -47,9 +47,51 @@
         initPromise: null
     };
 
-    // Real-time Web Audio voice activity detector for partner's avatar ring
+    // Real-time Web Audio voice activity detector for BOTH partner avatar ring and my mic button
     let voiceAudioCtx = null;
     let voiceRafId = null;
+    let localAudioCtx = null;
+    let localRafId = null;
+
+    function stopLocalVoiceLevelMonitor() {
+        if (localRafId) {
+            cancelAnimationFrame(localRafId);
+            localRafId = null;
+        }
+        if (localAudioCtx) {
+            localAudioCtx.close().catch(() => {});
+            localAudioCtx = null;
+        }
+        $('ac-mic-btn')?.classList.remove('speaking');
+    }
+
+    function startLocalVoiceLevelMonitor(stream) {
+        stopLocalVoiceLevelMonitor();
+        if (!stream || !stream.getAudioTracks || !stream.getAudioTracks().length) return;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        try {
+            localAudioCtx = new AudioCtx();
+            const source = localAudioCtx.createMediaStreamSource(stream);
+            const analyser = localAudioCtx.createAnalyser();
+            analyser.fftSize = 256;
+            source.connect(analyser);
+            const data = new Uint8Array(analyser.frequencyBinCount);
+            const micBtn = $('ac-mic-btn');
+            const tick = () => {
+                analyser.getByteFrequencyData(data);
+                let sum = 0;
+                for (let i = 0; i < data.length; i++) sum += data[i];
+                const avg = sum / data.length;
+                if (micBtn) micBtn.classList.toggle('speaking', rtc.audioEnabled && avg > 14);
+                localRafId = requestAnimationFrame(tick);
+            };
+            tick();
+        } catch {
+            stopLocalVoiceLevelMonitor();
+        }
+    }
+
     function stopVoiceLevelMonitor() {
         if (voiceRafId) {
             cancelAnimationFrame(voiceRafId);
@@ -60,6 +102,7 @@
             voiceAudioCtx = null;
         }
         $('ac-avatar-ring')?.classList.remove('speaking');
+        stopLocalVoiceLevelMonitor();
     }
 
     function startVoiceLevelMonitor(stream) {
@@ -599,6 +642,7 @@
                 if (!rtc.localStream || rtc.mode !== 'voice') {
                     await rtc.startLocalPreview('voice').catch(() => {});
                 }
+                if (rtc.localStream) startLocalVoiceLevelMonitor(rtc.localStream);
                 try {
                     await rtc.createPeerConnection(roomId, isInitiator);
                 } catch (err) {
@@ -832,6 +876,7 @@
             const on = rtc.toggleAudio();
             const btn = $('ac-mic-btn');
             btn.classList.toggle('off', !on);
+            if (!on) btn.classList.remove('speaking');
             btn.setAttribute('aria-pressed', String(!on));
             btn.innerHTML = on
                 ? '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>'
