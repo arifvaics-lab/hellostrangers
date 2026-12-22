@@ -152,6 +152,7 @@
     function updateOnlineCounts(count, stats = null) {
         const v = String(count);
         if ($('home-online-count')) $('home-online-count').textContent = v;
+        if ($('header-online-count')) $('header-online-count').textContent = v;
         if ($('rc-online-count')) $('rc-online-count').textContent = v;
         if (stats && !state.room && state.roomMode === 'voice') {
             const q = Number(stats.queuedVoice || 0);
@@ -393,10 +394,29 @@
     function connectSocket() {
         const socket = io({
             auth: { sessionToken: state.token },
-            transports: ['websocket', 'polling']
+            reconnection: true,
+            reconnectionAttempts: Infinity,
+            reconnectionDelay: 1000,
+            reconnectionDelayMax: 5000
         });
         state.socket = socket;
         rtc.setSocket(socket);
+
+        socket.on('connect', () => {
+            socket.emit('stats:request');
+        });
+
+        socket.on('connect_error', (err) => {
+            if (err && err.message === 'AUTH_REQUIRED') {
+                api('/api/session', { method: 'POST', body: JSON.stringify({}) })
+                    .then(s => {
+                        state.token = s.sessionToken;
+                        state.user = s.user;
+                        socket.auth = { sessionToken: state.token };
+                        socket.connect();
+                    }).catch(() => {});
+            }
+        });
 
         socket.on('stats:online', (d) => {
             updateOnlineCounts(d.onlineUsers || 0, d);
@@ -872,6 +892,17 @@
             toast('Failed to initialize session.', 'error');
             return;
         }
+        // Re-sync live stats when tab becomes visible or network comes back
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                if (state.socket && !state.socket.connected) state.socket.connect();
+                else if (state.socket?.connected) state.socket.emit('stats:request');
+            }
+        });
+        window.addEventListener('online', () => {
+            if (state.socket && !state.socket.connected) state.socket.connect();
+        });
+
         connectSocket();
     }
 

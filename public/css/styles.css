@@ -853,3 +853,22 @@ textarea.hs-input { resize: vertical; }
     border: 1px solid rgba(255, 255, 255, 0.25);
     background: #0b1310;
 }
+
+
+/* Header Live Online Pill */
+.hs-header-online {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text);
+}
+.hs-online-word {
+    color: var(--text-muted);
+    font-weight: 500;
+}

@@ -44,10 +44,17 @@
         $('admin-login-screen').classList.remove('hidden');
     }
 
+    let autoRefreshTimer = null;
     function showApp() {
         $('admin-login-screen').classList.add('hidden');
         $('admin-app').classList.remove('hidden');
         loadActiveTab();
+        if (autoRefreshTimer) clearInterval(autoRefreshTimer);
+        autoRefreshTimer = setInterval(() => {
+            if (activeTab === 'overview' || activeTab === 'sessions' || activeTab === 'health') {
+                loadActiveTab();
+            }
+        }, 4000);
     }
 
     function switchTab(tab) {

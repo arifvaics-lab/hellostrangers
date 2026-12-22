@@ -460,7 +460,7 @@ async function createApp() {
                     activeRoomMode: room ? room.mode : null,
                     activeQueueMode: matchmaker.userQueue.get(u.userId) || null
                 };
-            });
+            }).sort((a, b) => Number(b.isOnline) - Number(a.isOnline));
             res.json({ sessions: sessionRows, activeRooms });
         } catch (err) {
             next(err);
@@ -648,6 +648,13 @@ async function createApp() {
             });
         }
         broadcastOnlineStats(io);
+
+        socket.on('stats:request', () => {
+            socket.emit('stats:online', {
+                onlineUsers: onlineUsers.size,
+                ...matchmaker.getStats()
+            });
+        });
 
         // Helper to enforce active non-banned status & mode availability
         async function ensureAllowed(mode = null) {
