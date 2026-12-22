@@ -392,10 +392,16 @@
             $('pm-input').disabled = data.isBlocked;
             $('pm-send-btn').disabled = data.isBlocked;
             $('pm-block-btn').disabled = false;
+            $('pm-block-btn').textContent = state.blockedIds.has(peerId) ? 'Unblock' : 'Block';
             $('pm-report-btn').disabled = false;
             const feed = $('pm-messages');
             feed.innerHTML = '';
             data.messages.forEach(m => appendMsg(feed, m, m.senderId === state.user.userId));
+            if (data.isBlocked) {
+                appendSystemMessageSafely(feed, state.blockedIds.has(peerId)
+                    ? 'You blocked this user. Click Unblock to message again.'
+                    : 'Messaging is unavailable because this user blocked you.');
+            }
             // Refresh unread count & sidebar highlight without infinite loop
             const conv = state.conversations.find(c => c.peerId === peerId);
             if (conv) conv.unreadCount = 0;
@@ -409,6 +415,10 @@
         } catch (err) {
             toast(err.message, 'error');
         }
+    }
+
+    function appendSystemMessageSafely(feed, text) {
+        appendSystemMsg(feed, text);
     }
 
     // ---------------- Socket.IO ----------------
@@ -810,7 +820,9 @@
         });
         $('rc-block-btn').addEventListener('click', async () => {
             if (!state.room?.partner) return;
-            await api('/api/blocks', { method: 'POST', body: JSON.stringify({ userId: state.room.partner.userId }) });
+            const pid = state.room.partner.userId;
+            const res = await api('/api/blocks', { method: 'POST', body: JSON.stringify({ userId: pid }) });
+            state.blockedIds = new Set(res.blockedIds || []);
             toast('User blocked.', 'success');
         });
         $('rc-report-btn').addEventListener('click', () => {
@@ -850,9 +862,21 @@
         $('pm-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); sendPm(); } });
         $('pm-block-btn').addEventListener('click', async () => {
             if (!state.activePmPeer) return;
-            await api('/api/blocks', { method: 'POST', body: JSON.stringify({ userId: state.activePmPeer.userId }) });
-            toast('Blocked.', 'success');
-            openPmThread(state.activePmPeer.userId);
+            const pid = state.activePmPeer.userId;
+            try {
+                if (state.blockedIds.has(pid)) {
+                    const res = await api(`/api/blocks/${encodeURIComponent(pid)}`, { method: 'DELETE' });
+                    state.blockedIds = new Set(res.blockedIds || []);
+                    toast('User unblocked.', 'success');
+                } else {
+                    const res = await api('/api/blocks', { method: 'POST', body: JSON.stringify({ userId: pid }) });
+                    state.blockedIds = new Set(res.blockedIds || []);
+                    toast('User blocked.', 'success');
+                }
+                openPmThread(pid);
+            } catch (err) {
+                toast(err.message || 'Could not update block status.', 'error');
+            }
         });
         $('pm-report-btn').addEventListener('click', () => {
             if (state.activePmPeer) openReportModal(state.activePmPeer.userId, 'private_message');

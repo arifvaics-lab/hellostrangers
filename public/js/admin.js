@@ -293,6 +293,11 @@
     });
     $('admin-refresh-btn').addEventListener('click', loadActiveTab);
     $('admin-logout-btn').addEventListener('click', logout);
+    $('quick-ban-btn')?.addEventListener('click', () => {
+        const id = ($('quick-ban-id')?.value || '').trim().toUpperCase();
+        if (!/^USER-\d{6}$/.test(id)) return toast('Enter a valid ID (e.g. USER-123456).', 'error');
+        banUser(id);
+    });
     $('filter-online-only').addEventListener('change', loadSessions);
     $('reports-filter').addEventListener('change', loadReports);
 

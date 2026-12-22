@@ -101,10 +101,14 @@
             <section id="tab-sessions" class="admin-tab">
                 <div class="tab-header-row">
                     <h1 class="admin-title">Anonymous Sessions</h1>
-                    <label class="toggle-chip">
-                        <input type="checkbox" id="filter-online-only">
-                        <span>Online only</span>
-                    </label>
+                    <div class="action-btns">
+                        <input id="quick-ban-id" type="text" class="input input-sm mono" placeholder="USER-123456" style="width:150px;">
+                        <button id="quick-ban-btn" class="btn btn-danger btn-sm">Ban ID</button>
+                        <label class="toggle-chip">
+                            <input type="checkbox" id="filter-online-only">
+                            <span>Online only</span>
+                        </label>
+                    </div>
                 </div>
                 <div class="glass-card table-wrap">
                     <table class="data-table">
