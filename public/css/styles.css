@@ -872,3 +872,38 @@ textarea.hs-input { resize: vertical; }
     color: var(--text-muted);
     font-weight: 500;
 }
+
+
+/* Global Dark Dotted Grid UI across all pages (when in dark theme) */
+html[data-theme="dark"] body {
+    background-color: #070e0b;
+    background-image: radial-gradient(rgba(134, 239, 172, 0.085) 1px, transparent 1px);
+    background-size: 22px 22px;
+    background-attachment: fixed;
+}
+html[data-theme="dark"] .hs-header {
+    background: rgba(7, 14, 11, 0.88);
+    border-bottom-color: rgba(134, 239, 172, 0.1);
+}
+html[data-theme="dark"] .hs-footer {
+    background: rgba(7, 14, 11, 0.88);
+    border-top-color: rgba(134, 239, 172, 0.1);
+}
+html[data-theme="dark"] .hs-card,
+html[data-theme="dark"] .ce-card,
+html[data-theme="dark"] .age-card {
+    background: rgba(14, 23, 19, 0.9);
+    border-color: rgba(134, 239, 172, 0.12);
+}
+html[data-theme="dark"] .vc-card {
+    background-color: #070e0b;
+    background-image: radial-gradient(rgba(134, 239, 172, 0.085) 1px, transparent 1px);
+    background-size: 22px 22px;
+    border-color: rgba(134, 239, 172, 0.14);
+}
+html[data-theme="dark"] .hs-subcard,
+html[data-theme="dark"] .hs-rule-card,
+html[data-theme="dark"] .hs-input {
+    background: rgba(8, 16, 13, 0.8);
+    border-color: rgba(134, 239, 172, 0.14);
+}
