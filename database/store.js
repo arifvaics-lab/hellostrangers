@@ -29,6 +29,15 @@ const COLOR_POOL = [
 
 const ICON_POOL = ['🌸', '✦', '🌙', '🌊', '⚡', '🦋', '🌿', '💫', '🔮', '🎧'];
 
+const ADMIN_OFFICIAL_ID = 'USER-000000';
+const ADMIN_OFFICIAL_PROFILE = {
+    userId: ADMIN_OFFICIAL_ID,
+    displayAlias: 'HeyStrangersChat Official',
+    avatarColor: '#1d9bf0',
+    avatarIcon: '🛡️',
+    isVerified: true
+};
+
 function hashToken(token) {
     return crypto.createHash('sha256').update(String(token) + config.sessionSecret).digest('hex');
 }
@@ -93,6 +102,27 @@ class JsonStore {
             }
         }
         await this.flush();
+        await this.ensureOfficialAdmin();
+    }
+
+    async ensureOfficialAdmin() {
+        if (!this.data.users[ADMIN_OFFICIAL_ID]) {
+            const now = new Date().toISOString();
+            this.data.users[ADMIN_OFFICIAL_ID] = {
+                ...ADMIN_OFFICIAL_PROFILE,
+                sessionTokenHash: hashToken('official-admin-reserved-' + config.sessionSecret),
+                isOnline: true,
+                lastSeen: now,
+                ageVerified: true,
+                birthYear: 1990,
+                isBanned: false,
+                banReason: null,
+                bannedAt: null,
+                createdAt: now,
+                updatedAt: now
+            };
+            this.scheduleSave();
+        }
     }
 
     scheduleSave() {
@@ -298,6 +328,36 @@ class JsonStore {
         return results;
     }
 
+    async broadcastFromOfficialAdmin(body, targetUserId = null) {
+        await this.ensureOfficialAdmin();
+        const now = new Date().toISOString();
+        const targets = targetUserId && targetUserId !== 'ALL'
+            ? [targetUserId].filter(id => this.data.users[id] && id !== ADMIN_OFFICIAL_ID)
+            : Object.keys(this.data.users).filter(id => id !== ADMIN_OFFICIAL_ID);
+
+        const created = [];
+        for (const uid of targets) {
+            const msg = {
+                id: `pm_${crypto.randomBytes(8).toString('hex')}`,
+                senderId: ADMIN_OFFICIAL_ID,
+                recipientId: uid,
+                body,
+                mediaData: null,
+                mediaType: null,
+                status: this.data.users[uid]?.isOnline ? 'delivered' : 'sent',
+                createdAt: now
+            };
+            this.data.privateMessages.push(msg);
+            created.push(msg);
+        }
+        if (this.data.privateMessages.length > 5000) {
+            this.data.privateMessages = this.data.privateMessages.slice(-5000);
+        }
+        this.data.counters.total_messages = (this.data.counters.total_messages || 0) + created.length;
+        this.scheduleSave();
+        return created;
+    }
+
     async markMessagesDelivered(recipientId) {
         let changed = 0;
         const senderIds = new Set();
@@ -392,6 +452,22 @@ class PostgresStore {
         const schema = fs.readFileSync(schemaPath, 'utf8');
         await this.pool.query(schema);
         await this.pool.query('UPDATE anonymous_users SET is_online = FALSE');
+        await this.ensureOfficialAdmin();
+    }
+
+    async ensureOfficialAdmin() {
+        await this.pool.query(
+            `INSERT INTO anonymous_users (user_id, session_token_hash, display_alias, avatar_color, avatar_icon, is_online, age_verified)
+             VALUES ($1, $2, $3, $4, $5, TRUE, TRUE)
+             ON CONFLICT (user_id) DO UPDATE SET display_alias = $3, avatar_color = $4, avatar_icon = $5, is_online = TRUE`,
+            [
+                ADMIN_OFFICIAL_ID,
+                hashToken('official-admin-reserved-' + config.sessionSecret),
+                ADMIN_OFFICIAL_PROFILE.displayAlias,
+                ADMIN_OFFICIAL_PROFILE.avatarColor,
+                ADMIN_OFFICIAL_PROFILE.avatarIcon
+            ]
+        );
     }
 
     mapUser(row) {
@@ -614,6 +690,38 @@ class PostgresStore {
         return results;
     }
 
+    async broadcastFromOfficialAdmin(body, targetUserId = null) {
+        await this.ensureOfficialAdmin();
+        const usersRes = targetUserId && targetUserId !== 'ALL'
+            ? await this.pool.query('SELECT user_id, is_online FROM anonymous_users WHERE user_id = $1 AND user_id <> $2', [targetUserId, ADMIN_OFFICIAL_ID])
+            : await this.pool.query('SELECT user_id, is_online FROM anonymous_users WHERE user_id <> $1 ORDER BY last_seen DESC LIMIT 1000', [ADMIN_OFFICIAL_ID]);
+
+        const now = new Date().toISOString();
+        const created = [];
+        for (const row of usersRes.rows) {
+            const msg = {
+                id: `pm_${crypto.randomBytes(8).toString('hex')}`,
+                senderId: ADMIN_OFFICIAL_ID,
+                recipientId: row.user_id,
+                body,
+                mediaData: null,
+                mediaType: null,
+                status: row.is_online ? 'delivered' : 'sent',
+                createdAt: now
+            };
+            await this.pool.query(
+                `INSERT INTO private_messages (id, sender_id, recipient_id, body, status, created_at)
+                 VALUES ($1, $2, $3, $4, $5, $6)`,
+                [msg.id, msg.senderId, msg.recipientId, msg.body, msg.status, msg.createdAt]
+            );
+            created.push(msg);
+        }
+        if (created.length > 0) {
+            await this.incrementCounter('total_messages', created.length);
+        }
+        return created;
+    }
+
     async markMessagesDelivered(recipientId) {
         const res = await this.pool.query(
             "UPDATE private_messages SET status = 'delivered' WHERE recipient_id = $1 AND status = 'sent' RETURNING sender_id",
@@ -731,4 +839,4 @@ function createStore() {
     return { type: 'json', store: new JsonStore(filePath) };
 }
 
-module.exports = { createStore, DEFAULT_SETTINGS, hashToken };
+module.exports = { createStore, DEFAULT_SETTINGS, hashToken, ADMIN_OFFICIAL_ID, ADMIN_OFFICIAL_PROFILE };

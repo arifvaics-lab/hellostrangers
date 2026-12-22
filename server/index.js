@@ -10,7 +10,7 @@ const bcrypt = require('bcryptjs');
 const { Server } = require('socket.io');
 
 const config = require('./config');
-const { createStore, hashToken } = require('../database/store');
+const { createStore, hashToken, ADMIN_OFFICIAL_ID, ADMIN_OFFICIAL_PROFILE } = require('../database/store');
 const { Matchmaker } = require('./matchmaking');
 const {
     sanitizeText,
@@ -33,12 +33,14 @@ const serverStartedAt = new Date();
 
 function publicUser(user) {
     if (!user) return null;
-    const live = onlineUsers.has(user.userId);
+    const isAdmin = user.userId === ADMIN_OFFICIAL_ID;
+    const live = isAdmin || onlineUsers.has(user.userId);
     return {
         userId: user.userId,
         displayAlias: user.displayAlias,
         avatarColor: user.avatarColor,
         avatarIcon: user.avatarIcon,
+        isVerified: isAdmin,
         isOnline: live,
         lastSeen: live ? new Date().toISOString() : user.lastSeen
     };
@@ -317,7 +319,8 @@ async function createApp() {
             const conversations = await store.getPrivateConversationsForUser(req.anonUser.userId);
             const enriched = conversations.map(c => ({
                 ...c,
-                isOnline: onlineUsers.has(c.peerId)
+                isVerified: c.peerId === ADMIN_OFFICIAL_ID,
+                isOnline: c.peerId === ADMIN_OFFICIAL_ID || onlineUsers.has(c.peerId)
             }));
             res.json({ conversations: enriched });
         } catch (err) {
@@ -566,6 +569,33 @@ async function createApp() {
             const settings = await store.updateSettings(sanitized);
             io.emit('platform:settings', settings);
             res.json({ settings });
+        } catch (err) {
+            next(err);
+        }
+    });
+
+    app.post('/api/admin/broadcast', requireAdmin, async (req, res, next) => {
+        try {
+            const body = sanitizeText(req.body?.body || '', config.maxMessageLength);
+            const targetUserId = req.body?.targetUserId
+                ? sanitizeText(req.body.targetUserId, 20).toUpperCase()
+                : 'ALL';
+            if (!body) {
+                return res.status(400).json({ error: 'Broadcast message cannot be empty.' });
+            }
+            const created = await store.broadcastFromOfficialAdmin(body, targetUserId);
+            const senderProfile = {
+                ...ADMIN_OFFICIAL_PROFILE,
+                isOnline: true,
+                lastSeen: new Date().toISOString()
+            };
+            for (const msg of created) {
+                emitToUser(io, msg.recipientId, 'pm:receive', {
+                    message: msg,
+                    sender: senderProfile
+                });
+            }
+            res.json({ sentCount: created.length });
         } catch (err) {
             next(err);
         }

@@ -301,6 +301,23 @@
     $('filter-online-only').addEventListener('change', loadSessions);
     $('reports-filter').addEventListener('change', loadReports);
 
+    $('broadcast-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const target = ($('broadcast-target').value || 'ALL').trim().toUpperCase();
+        const body = ($('broadcast-body').value || '').trim();
+        if (!body) return;
+        try {
+            const res = await adminApi('/api/admin/broadcast', {
+                method: 'POST',
+                body: JSON.stringify({ targetUserId: target, body })
+            });
+            toast(`Verified message delivered to ${res.sentCount} inbox(es)!`, 'success');
+            $('broadcast-body').value = '';
+        } catch (err) {
+            toast(err.message, 'error');
+        }
+    });
+
     $('settings-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         try {

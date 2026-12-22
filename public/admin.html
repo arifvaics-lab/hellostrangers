@@ -47,6 +47,7 @@
                     <button class="nav-link active" data-tab="overview">Overview</button>
                     <button class="nav-link" data-tab="sessions">Sessions</button>
                     <button class="nav-link" data-tab="reports">Reports <span id="admin-pending-badge" class="badge-dot hidden">0</span></button>
+                    <button class="nav-link" data-tab="broadcast">Official Chat ✓</button>
                     <button class="nav-link" data-tab="settings">Settings</button>
                     <button class="nav-link" data-tab="health">Server Health</button>
                 </nav>
@@ -156,6 +157,21 @@
                         <tbody id="reports-tbody"></tbody>
                     </table>
                 </div>
+            </section>
+
+            <!-- OFFICIAL ADMIN CHAT / BROADCAST TAB -->
+            <section id="tab-broadcast" class="admin-tab">
+                <h1 class="admin-title">Official Admin Chat <span class="blue-tick" title="Verified Admin">✓</span></h1>
+                <form id="broadcast-form" class="glass-card settings-card">
+                    <p class="muted small" style="margin-top:0;">
+                        Send a verified blue-tick message from <strong>HeyStrangersChat Official</strong> directly to every user's Friends inbox (or a specific Anonymous ID).
+                    </p>
+                    <label class="field-label" for="broadcast-target">Recipient</label>
+                    <input id="broadcast-target" type="text" class="input mono" placeholder="ALL (or enter USER-123456)" value="ALL">
+                    <label class="field-label" for="broadcast-body">Message *</label>
+                    <textarea id="broadcast-body" class="input" rows="4" required maxlength="1200" placeholder="Write an official announcement or direct admin message..."></textarea>
+                    <button type="submit" class="btn btn-primary" style="margin-top:16px;">Send Verified Message ✓</button>
+                </form>
             </section>
 
             <!-- SETTINGS TAB -->
