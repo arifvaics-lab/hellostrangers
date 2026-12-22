@@ -637,8 +637,16 @@ async function createApp() {
         }
         userLive.sockets.add(socket.id);
 
-        // Update DB online status asynchronously so event listeners attach synchronously
-        store.setUserOnline(userId, true).catch(err => console.error('[presence] Error:', err.message));
+        // Update DB online status and deliver any offline private messages
+        store.setUserOnline(userId, true)
+            .then(() => store.markMessagesDelivered(userId))
+            .then((senderIds) => {
+                if (senderIds && senderIds.length > 0) {
+                    socket.emit('pm:sync');
+                    senderIds.forEach(sid => emitToUser(io, sid, 'pm:delivered', { recipientId: userId }));
+                }
+            })
+            .catch(err => console.error('[presence] Error:', err.message));
 
         if (wasOffline) {
             socket.broadcast.emit('presence:update', {

@@ -298,6 +298,20 @@ class JsonStore {
         return results;
     }
 
+    async markMessagesDelivered(recipientId) {
+        let changed = 0;
+        const senderIds = new Set();
+        for (const m of this.data.privateMessages) {
+            if (m.recipientId === recipientId && m.status === 'sent') {
+                m.status = 'delivered';
+                senderIds.add(m.senderId);
+                changed++;
+            }
+        }
+        if (changed > 0) this.scheduleSave();
+        return Array.from(senderIds);
+    }
+
     async markMessagesRead(readerId, senderId) {
         let changed = 0;
         for (const m of this.data.privateMessages) {
@@ -598,6 +612,14 @@ class PostgresStore {
         }
         results.sort((a, b) => new Date(b.lastMessage.createdAt) - new Date(a.lastMessage.createdAt));
         return results;
+    }
+
+    async markMessagesDelivered(recipientId) {
+        const res = await this.pool.query(
+            "UPDATE private_messages SET status = 'delivered' WHERE recipient_id = $1 AND status = 'sent' RETURNING sender_id",
+            [recipientId]
+        );
+        return Array.from(new Set(res.rows.map(r => r.sender_id)));
     }
 
     async markMessagesRead(readerId, senderId) {

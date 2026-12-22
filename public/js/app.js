@@ -1,6 +1,7 @@
 (function () {
     'use strict';
 
+    const SESSION_KEY = 'hs_anon_session_token';
     const THEME_KEY = 'hs_theme';
     const EMOJIS = [
         '😀','😂','😊','😍','😎','🤔','🥺','🔥',
@@ -24,7 +25,7 @@
     };
 
     const state = {
-        token: '',
+        token: localStorage.getItem(SESSION_KEY) || '',
         user: null,
         blockedIds: new Set(),
         config: null,
@@ -548,6 +549,13 @@
             if (state.activePmPeer?.userId === message.recipientId) appendMsg($('pm-messages'), message, true);
             loadConversations();
         });
+        socket.on('pm:sync', () => loadConversations());
+        socket.on('presence:update', ({ userId, isOnline }) => {
+            if (state.activePmPeer?.userId === userId) {
+                $('pm-peer-sub').textContent = isOnline ? 'Online' : 'Offline';
+            }
+            if (state.activeRoute === 'friends') loadConversations();
+        });
     }
 
     function resetCallVideoUI() {
@@ -925,15 +933,20 @@
         } catch {}
 
         try {
-            // Fresh random anonymous identity on every reload
-            const session = await api('/api/session', { method: 'POST', body: JSON.stringify({}) });
+            // Persist anonymous session token so Friends & offline messages are delivered on return
+            const session = await api('/api/session', {
+                method: 'POST',
+                body: JSON.stringify({ sessionToken: state.token || undefined })
+            });
             state.token = session.sessionToken;
             state.user = session.user;
             state.blockedIds = new Set(session.blockedIds || []);
+            localStorage.setItem(SESSION_KEY, state.token);
         } catch {
             toast('Failed to initialize session.', 'error');
             return;
         }
+        loadConversations();
         // Re-sync live stats when tab becomes visible or network comes back
         document.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'visible') {
