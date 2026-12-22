@@ -51,7 +51,7 @@ class Matchmaker {
         return { room, partnerId };
     }
 
-    async findMatch(userId, mode, onlineUsersMap) {
+    async findMatch(userId, mode, onlineUsersMap, excludeUserId = null) {
         if (!this.isValidMode(mode)) {
             throw new Error('Invalid chat mode.');
         }
@@ -60,28 +60,30 @@ class Matchmaker {
         this.leaveQueues(userId);
 
         const queue = this.queues[mode];
-        let matchedPartnerId = null;
+        const eligible = [];
 
         for (let i = 0; i < queue.length; i++) {
             const candidateId = queue[i];
             if (candidateId === userId) continue;
-            if (!onlineUsersMap.has(candidateId)) {
-                queue.splice(i, 1);
-                i--;
-                continue;
-            }
-            if (this.userRoom.has(candidateId)) {
+            if (!onlineUsersMap.has(candidateId) || this.userRoom.has(candidateId)) {
                 queue.splice(i, 1);
                 i--;
                 continue;
             }
             const blocked = await this.store.isBlockedEitherWay(userId, candidateId);
             if (blocked) continue;
+            eligible.push(candidateId);
+        }
 
-            matchedPartnerId = candidateId;
-            queue.splice(i, 1);
-            this.userQueue.delete(candidateId);
-            break;
+        let matchedPartnerId = null;
+        if (eligible.length > 0) {
+            // Prefer someone other than the previous partner on Next if possible
+            const nonExcluded = excludeUserId ? eligible.filter(id => id !== excludeUserId) : eligible;
+            const pool = nonExcluded.length > 0 ? nonExcluded : eligible;
+            matchedPartnerId = pool[crypto.randomInt(0, pool.length)];
+            const idx = queue.indexOf(matchedPartnerId);
+            if (idx !== -1) queue.splice(idx, 1);
+            this.userQueue.delete(matchedPartnerId);
         }
 
         if (!matchedPartnerId) {

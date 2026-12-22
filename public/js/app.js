@@ -421,6 +421,10 @@
         socket.on('stats:online', (d) => {
             updateOnlineCounts(d.onlineUsers || 0, d);
         });
+        socket.on('age:required', () => {
+            $('age-error')?.classList.add('hidden');
+            $('age-modal')?.classList.remove('hidden');
+        });
         socket.on('app:error', ({ message }) => toast(message || 'Something went wrong.', 'error'));
         socket.on('session:banned', ({ reason }) => {
             $('banned-reason').textContent = reason || 'Session suspended.';
@@ -684,7 +688,7 @@
             rtc.closePeer();
             stopTimer();
             setVoiceState('waiting');
-            state.socket.emit('match:next', { mode: 'voice' });
+            emitWhenConnected('match:next', { mode: 'voice' });
         });
         $('ac-toggle-chat-btn').addEventListener('click', () => $('ac-chat-drawer').classList.toggle('hidden'));
         $('ac-add-friend-btn').addEventListener('click', () => {
@@ -735,7 +739,7 @@
             $('rc-messages').innerHTML = '';
             appendSystemMsg($('rc-messages'), 'Looking for a stranger...');
             setChatControls(false);
-            state.socket.emit('match:next', { mode: 'text' });
+            emitWhenConnected('match:next', { mode: 'text' });
         });
         $('rc-voice-call-btn').addEventListener('click', () => {
             requireAgeThen(() => startVoiceMatch(state.room?.partner?.userId || null));

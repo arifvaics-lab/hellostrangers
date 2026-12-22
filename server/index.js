@@ -748,8 +748,9 @@ async function createApp() {
             if (!(await ensureAllowed(mode))) return;
 
             const prev = matchmaker.leaveRoom(userId);
-            if (prev && prev.partnerId) {
-                emitToUser(io, prev.partnerId, 'match:partner-left', {
+            const prevPartnerId = prev?.partnerId || null;
+            if (prev && prevPartnerId) {
+                emitToUser(io, prevPartnerId, 'match:partner-left', {
                     roomId: prev.room.id,
                     reason: 'next'
                 });
@@ -757,12 +758,14 @@ async function createApp() {
             matchmaker.leaveQueues(userId);
 
             try {
-                const result = await matchmaker.findMatch(userId, mode, onlineUsers);
+                const result = await matchmaker.findMatch(userId, mode, onlineUsers, prevPartnerId);
                 if (!result.matched) {
+                    console.log(`[match:next] ${userId} waiting in ${mode} queue (pos ${result.queuePosition}, online ${onlineUsers.size})`);
                     socket.emit('match:waiting', { mode, queuePosition: result.queuePosition });
                     broadcastOnlineStats(io);
                     return;
                 }
+                console.log(`[match:next] Paired ${result.room.users.join(' <-> ')} in ${mode} (${result.room.id})`);
                 await emitMatched(result.room);
             } catch (err) {
                 socket.emit('app:error', { message: err.message || 'Could not find next stranger.' });
@@ -1037,6 +1040,32 @@ async function createApp() {
             broadcastOnlineStats(io);
         });
     });
+
+    // Periodic queue sweep: ensures any 2+ users waiting in the same mode always pair
+    setInterval(async () => {
+        for (const mode of ['voice', 'text', 'video']) {
+            const q = matchmaker.queues[mode];
+            if (q.length < 2) continue;
+            const firstId = q[0];
+            try {
+                const res = await matchmaker.findMatch(firstId, mode, onlineUsers);
+                if (res.matched) {
+                    const [userA, userB] = res.room.users;
+                    const profileA = publicUser(await store.getUserById(userA));
+                    const profileB = publicUser(await store.getUserById(userB));
+                    emitToUser(io, userA, 'match:found', {
+                        roomId: res.room.id, mode, partner: profileB,
+                        isInitiator: res.room.initiatorId === userA, createdAt: res.room.createdAt
+                    });
+                    emitToUser(io, userB, 'match:found', {
+                        roomId: res.room.id, mode, partner: profileA,
+                        isInitiator: res.room.initiatorId === userB, createdAt: res.room.createdAt
+                    });
+                    broadcastOnlineStats(io);
+                }
+            } catch {}
+        }
+    }, 1500);
 
     server.listen(config.port, () => {
         console.log(`Anonymous Stranger server running on http://localhost:${config.port}`);
