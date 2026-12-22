@@ -761,7 +761,7 @@
 
         // Start CTAs
         $('home-start-voice-btn').addEventListener('click', () => requireAgeThen(() => startVoiceMatch()));
-        $('home-start-text-btn').addEventListener('click', () => requireAgeThen(startTextMatch));
+        $('home-start-text-btn')?.addEventListener('click', () => requireAgeThen(startTextMatch));
         $('guidelines-start-btn').addEventListener('click', () => requireAgeThen(() => startVoiceMatch()));
         $('friends-start-btn').addEventListener('click', () => requireAgeThen(() => startVoiceMatch()));
 
