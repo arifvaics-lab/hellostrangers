@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard — HelloStrangers</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/styles.css">
+    <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+    <div class="ambient-bg" aria-hidden="true">
+        <div class="glow glow-blue"></div>
+        <div class="glow glow-purple"></div>
+    </div>
+
+    <!-- Admin Login Gate -->
+    <div id="admin-login-screen" class="admin-login-wrap">
+        <div class="modal-card">
+            <div class="modal-top">
+                <span class="modal-lock-pill">🔐 Admin Access</span>
+                <a href="/" class="btn btn-ghost btn-sm">← Back to Site</a>
+            </div>
+            <h2>Admin Sign In</h2>
+            <p class="muted small">Protected moderation console. Separate from anonymous user sessions.</p>
+            <form id="admin-login-form">
+                <label class="field-label" for="admin-username">Username</label>
+                <input id="admin-username" type="text" class="input" autocomplete="username" required placeholder="admin">
+                <label class="field-label" for="admin-password">Password</label>
+                <input id="admin-password" type="password" class="input" autocomplete="current-password" required placeholder="••••••••">
+                <div id="admin-login-error" class="form-error hidden"></div>
+                <button type="submit" class="btn btn-primary btn-block" style="margin-top: 16px;">Sign In</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Admin App Shell -->
+    <div id="admin-app" class="hidden">
+        <header class="site-header">
+            <div class="header-inner">
+                <a href="/admin" class="brand">
+                    <span class="brand-mark">HS</span>
+                    <span>HelloStrangers <span class="admin-tag">ADMIN</span></span>
+                </a>
+                <nav class="main-nav">
+                    <button class="nav-link active" data-tab="overview">Overview</button>
+                    <button class="nav-link" data-tab="sessions">Sessions</button>
+                    <button class="nav-link" data-tab="reports">Reports <span id="admin-pending-badge" class="badge-dot hidden">0</span></button>
+                    <button class="nav-link" data-tab="settings">Settings</button>
+                    <button class="nav-link" data-tab="health">Server Health</button>
+                </nav>
+                <div class="header-actions">
+                    <button id="admin-refresh-btn" class="btn btn-ghost btn-sm">Refresh</button>
+                    <button id="admin-logout-btn" class="btn btn-danger btn-sm">Logout</button>
+                </div>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <!-- OVERVIEW TAB -->
+            <section id="tab-overview" class="admin-tab active">
+                <h1 class="admin-title">Platform Overview</h1>
+                <div class="kpi-grid">
+                    <div class="kpi-card glass-card">
+                        <span class="kpi-label">Online Users</span>
+                        <span id="kpi-online" class="kpi-value">0</span>
+                    </div>
+                    <div class="kpi-card glass-card">
+                        <span class="kpi-label">Active Video Calls</span>
+                        <span id="kpi-video" class="kpi-value">0</span>
+                    </div>
+                    <div class="kpi-card glass-card">
+                        <span class="kpi-label">Active Voice Calls</span>
+                        <span id="kpi-voice" class="kpi-value">0</span>
+                    </div>
+                    <div class="kpi-card glass-card">
+                        <span class="kpi-label">Active Text Chats</span>
+                        <span id="kpi-text" class="kpi-value">0</span>
+                    </div>
+                    <div class="kpi-card glass-card">
+                        <span class="kpi-label">Pending Reports</span>
+                        <span id="kpi-reports" class="kpi-value warn">0</span>
+                    </div>
+                    <div class="kpi-card glass-card">
+                        <span class="kpi-label">Total Matches</span>
+                        <span id="kpi-matches" class="kpi-value">0</span>
+                    </div>
+                    <div class="kpi-card glass-card">
+                        <span class="kpi-label">Total Messages</span>
+                        <span id="kpi-messages" class="kpi-value">0</span>
+                    </div>
+                    <div class="kpi-card glass-card">
+                        <span class="kpi-label">Banned Sessions</span>
+                        <span id="kpi-banned" class="kpi-value danger-text">0</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SESSIONS TAB -->
+            <section id="tab-sessions" class="admin-tab">
+                <div class="tab-header-row">
+                    <h1 class="admin-title">Anonymous Sessions</h1>
+                    <label class="toggle-chip">
+                        <input type="checkbox" id="filter-online-only">
+                        <span>Online only</span>
+                    </label>
+                </div>
+                <div class="glass-card table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Anonymous ID</th>
+                                <th>Alias</th>
+                                <th>Status</th>
+                                <th>Age 18+</th>
+                                <th>Active Mode</th>
+                                <th>Last Seen</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sessions-tbody"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- REPORTS TAB -->
+            <section id="tab-reports" class="admin-tab">
+                <div class="tab-header-row">
+                    <h1 class="admin-title">User Reports</h1>
+                    <select id="reports-filter" class="input input-sm" style="width: 170px;">
+                        <option value="all">All Statuses</option>
+                        <option value="pending" selected>Pending</option>
+                        <option value="reviewed">Reviewed</option>
+                        <option value="action_taken">Action Taken</option>
+                        <option value="dismissed">Dismissed</option>
+                    </select>
+                </div>
+                <div class="glass-card table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Time</th>
+                                <th>Reporter</th>
+                                <th>Reported</th>
+                                <th>Context</th>
+                                <th>Reason / Excerpt</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="reports-tbody"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- SETTINGS TAB -->
+            <section id="tab-settings" class="admin-tab">
+                <h1 class="admin-title">Platform Settings</h1>
+                <form id="settings-form" class="glass-card settings-card">
+                    <div class="setting-row">
+                        <div>
+                            <h4>Maintenance Mode</h4>
+                            <p class="muted small">Temporarily pause new matches and calls across the platform.</p>
+                        </div>
+                        <input type="checkbox" id="set-maintenance">
+                    </div>
+                    <div class="setting-row">
+                        <div>
+                            <h4>Allow Random Text Chat</h4>
+                            <p class="muted small">Enable anonymous random text matching.</p>
+                        </div>
+                        <input type="checkbox" id="set-text">
+                    </div>
+                    <div class="setting-row">
+                        <div>
+                            <h4>Allow Voice Chat</h4>
+                            <p class="muted small">Enable WebRTC voice calling.</p>
+                        </div>
+                        <input type="checkbox" id="set-voice">
+                    </div>
+                    <div class="setting-row">
+                        <div>
+                            <h4>Allow Video Chat</h4>
+                            <p class="muted small">Enable WebRTC video calling.</p>
+                        </div>
+                        <input type="checkbox" id="set-video">
+                    </div>
+                    <div class="setting-row">
+                        <div>
+                            <h4>Allow Private Messages</h4>
+                            <p class="muted small">Enable direct messaging by Anonymous ID.</p>
+                        </div>
+                        <input type="checkbox" id="set-pm">
+                    </div>
+                    <div class="setting-row">
+                        <div>
+                            <h4>Allow Image Sharing</h4>
+                            <p class="muted small">Permit validated image uploads in chat (max 2MB).</p>
+                        </div>
+                        <input type="checkbox" id="set-images">
+                    </div>
+                    <div class="setting-row">
+                        <div>
+                            <h4>Require 18+ Verification</h4>
+                            <p class="muted small">Show age verification modal before live chats.</p>
+                        </div>
+                        <input type="checkbox" id="set-age">
+                    </div>
+                    <div class="setting-row">
+                        <div>
+                            <h4>Automated Content Filtering</h4>
+                            <p class="muted small">Enable phrase filter and repetition normalization.</p>
+                        </div>
+                        <input type="checkbox" id="set-filter">
+                    </div>
+                    <div class="setting-field">
+                        <label class="field-label" for="set-announcement">Global Announcement Banner</label>
+                        <input type="text" id="set-announcement" class="input" placeholder="Optional banner shown to all users..." maxlength="240">
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="margin-top: 16px;">Save Settings</button>
+                </form>
+            </section>
+
+            <!-- HEALTH TAB -->
+            <section id="tab-health" class="admin-tab">
+                <h1 class="admin-title">Server Health</h1>
+                <div id="health-grid" class="kpi-grid"></div>
+            </section>
+        </main>
+    </div>
+
+    <div id="toast-container" class="toast-container"></div>
+    <script src="/js/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,845 @@
+(function () {
+    'use strict';
+
+    const THEME_KEY = 'hs_theme';
+    const EMOJIS = [
+        '😀','😂','😊','😍','😎','🤔','🥺','🔥',
+        '👍','👏','🙌','❤️','💜','💙','✨','🎉',
+        '👋','🤝','🎧','💬','🌙','🌸','🚀','😊'
+    ];
+
+    const ROUTES = {
+        '': 'home',
+        '/': 'home',
+        '/about': 'about',
+        '/guidelines': 'guidelines',
+        '/friends': 'friends',
+        '/privacy': 'privacy',
+        '/terms': 'terms',
+        '/contact': 'contact',
+        '/appeal': 'appeal',
+        '/report': 'report',
+        '/voice': 'voice',
+        '/chat': 'chat'
+    };
+
+    const state = {
+        token: '',
+        user: null,
+        blockedIds: new Set(),
+        config: null,
+        socket: null,
+        activeRoute: 'home',
+        pendingAction: null,
+
+        room: null,
+        roomMode: 'voice',
+        lastPartner: null,
+        callTimer: null,
+        callSeconds: 0,
+        lastExcerpt: '',
+
+        conversations: [],
+        activePmPeer: null,
+        reportContext: null
+    };
+
+    const rtc = new WebRTCManager({
+        socket: null,
+        onStatus: handleRtcStatus,
+        onRemoteStream: (stream) => {
+            const audio = $('ac-remote-audio');
+            if (audio) audio.srcObject = stream;
+            const hasVideo = stream && stream.getVideoTracks && stream.getVideoTracks().length > 0;
+            if (hasVideo) {
+                const rv = $('ac-remote-video');
+                if (rv) rv.srcObject = stream;
+                $('ac-video-stage')?.classList.remove('hidden');
+                $('ac-avatar-ring')?.classList.add('hidden');
+            }
+        },
+        onError: (msg) => toast(msg, 'error')
+    });
+
+    const $ = (id) => document.getElementById(id);
+
+    function toast(msg, type = 'info') {
+        const c = $('toast-container');
+        if (!c) return;
+        const el = document.createElement('div');
+        el.className = `toast ${type}`;
+        el.textContent = msg;
+        c.appendChild(el);
+        setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 220); }, 3400);
+    }
+
+    function escapeHtml(s) {
+        return String(s || '')
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function formatDuration(sec) {
+        return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+    }
+
+    function formatTime(iso) {
+        try { return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
+        catch { return ''; }
+    }
+
+    async function api(url, options = {}) {
+        const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+        if (state.token) headers.Authorization = `Bearer ${state.token}`;
+        const res = await fetch(url, { ...options, headers });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+        return data;
+    }
+
+    // ---------------- Theme Toggle ----------------
+    function applyTheme(theme) {
+        const t = theme === 'light' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', t);
+        localStorage.setItem(THEME_KEY, t);
+        $('theme-icon-sun')?.classList.toggle('hidden', t === 'light');
+        $('theme-icon-moon')?.classList.toggle('hidden', t !== 'light');
+    }
+
+    // ---------------- Hash Router ----------------
+    function parseRoute() {
+        const hash = window.location.hash.replace(/^#/, '') || '/';
+        return ROUTES[hash] || 'home';
+    }
+
+    function navigate(routeName) {
+        const targetHash = routeName === 'home' ? '#/' : `#/${routeName}`;
+        if (window.location.hash !== targetHash) {
+            window.location.hash = targetHash;
+        } else {
+            renderRoute(routeName);
+        }
+    }
+
+    function renderRoute(routeName) {
+        state.activeRoute = routeName;
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        $(`view-${routeName}`)?.classList.add('active');
+        document.querySelectorAll('.hs-nav-link').forEach(a => {
+            a.classList.toggle('active', a.dataset.route === routeName);
+        });
+        $('mobile-drawer')?.classList.add('hidden');
+        document.title = routeName === 'home'
+            ? 'hellostrangers — Random Voice Chat With Strangers'
+            : `${routeName.charAt(0).toUpperCase() + routeName.slice(1)} — hellostrangers`;
+        if (routeName === 'friends') loadConversations();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ---------------- Age Verification Gate ----------------
+    function requireAgeThen(fn) {
+        const mustVerify = state.config?.settings?.requireAgeVerification !== false;
+        if (mustVerify && state.user && !state.user.ageVerified) {
+            state.pendingAction = fn;
+            $('age-error').classList.add('hidden');
+            $('age-modal').classList.remove('hidden');
+            return;
+        }
+        fn();
+    }
+
+    // ---------------- Live Counts & Call Timer ----------------
+    function updateOnlineCounts(count) {
+        const v = String(count);
+        if ($('home-online-count')) $('home-online-count').textContent = v;
+        if ($('rc-online-count')) $('rc-online-count').textContent = v;
+    }
+
+    function startTimer() {
+        stopTimer();
+        state.callSeconds = 0;
+        $('ac-timer').textContent = '00:00';
+        state.callTimer = setInterval(() => {
+            state.callSeconds++;
+            $('ac-timer').textContent = formatDuration(state.callSeconds);
+        }, 1000);
+    }
+
+    function stopTimer() {
+        if (state.callTimer) {
+            clearInterval(state.callTimer);
+            state.callTimer = null;
+        }
+    }
+
+    function handleRtcStatus(connState) {
+        const pill = $('ac-status-pill');
+        if (connState === 'connected') {
+            pill.classList.add('connected');
+            $('ac-status-text').textContent = 'Voice Connected';
+            $('ac-avatar-ring').classList.add('speaking');
+            $('ac-sub-status').textContent = 'Connected · Relay-assisted clear audio';
+        } else if (connState === 'disconnected' || connState === 'failed') {
+            pill.classList.remove('connected');
+            $('ac-status-text').textContent = 'Reconnecting...';
+            $('ac-avatar-ring').classList.remove('speaking');
+        }
+    }
+
+    function setVoiceState(mode, partner = null) {
+        const callCard = $('ac-call-card');
+        const endedCard = $('ac-ended-card');
+        if (mode === 'waiting') {
+            endedCard.classList.add('hidden');
+            callCard.classList.remove('hidden');
+            $('ac-status-pill').classList.remove('connected');
+            $('ac-status-text').textContent = 'Searching...';
+            $('ac-partner-name').textContent = 'Finding a stranger...';
+            $('ac-partner-avatar').textContent = '🎧';
+            $('ac-partner-avatar').style.background = '#0d9488';
+            $('ac-sub-status').textContent = 'Waiting for an available listener...';
+            $('ac-timer').textContent = '00:00';
+            $('ac-report-btn').disabled = true;
+            $('ac-add-friend-btn').disabled = true;
+            $('ac-input').disabled = true;
+            $('ac-send-btn').disabled = true;
+        } else if (mode === 'connected' && partner) {
+            endedCard.classList.add('hidden');
+            callCard.classList.remove('hidden');
+            $('ac-status-pill').classList.add('connected');
+            $('ac-status-text').textContent = 'Voice Connected';
+            $('ac-partner-name').textContent = partner.displayAlias || 'Stranger';
+            $('ac-partner-avatar').textContent = partner.avatarIcon || '🌸';
+            $('ac-partner-avatar').style.background = partner.avatarColor || '#0d9488';
+            $('ac-sub-status').textContent = 'Connected · Relay-assisted clear audio';
+            $('ac-report-btn').disabled = false;
+            $('ac-add-friend-btn').disabled = false;
+            $('ac-input').disabled = false;
+            $('ac-send-btn').disabled = false;
+            $('ac-messages').innerHTML = '';
+        } else if (mode === 'ended') {
+            callCard.classList.add('hidden');
+            endedCard.classList.remove('hidden');
+            const name = partner?.displayAlias || 'Stranger';
+            $('ac-ended-avatar').textContent = partner?.avatarIcon || '🌸';
+            $('ac-ended-avatar').style.background = partner?.avatarColor || '#0d9488';
+            $('ac-ended-summary').textContent = `You spoke with ${name} for ${formatDuration(state.callSeconds)}`;
+            document.querySelectorAll('#ac-rating-stars button').forEach(b => { b.classList.remove('active'); b.textContent = '☆'; });
+            document.querySelectorAll('#ac-feedback-tags .ce-tag').forEach(t => t.classList.remove('selected'));
+        }
+    }
+
+    function setChatControls(connected) {
+        $('rc-input').disabled = !connected;
+        $('rc-send-btn').disabled = !connected;
+        $('rc-emoji-btn').disabled = !connected;
+        $('rc-image-btn').disabled = !connected;
+        $('rc-add-friend-btn').disabled = !connected;
+        $('rc-disconnect-btn').disabled = !connected;
+        $('rc-block-btn').disabled = !connected;
+        $('rc-report-btn').disabled = !connected;
+    }
+
+    function appendSystemMsg(feed, text) {
+        if (!feed) return;
+        const row = document.createElement('div');
+        row.className = 'sc-system-line';
+        row.textContent = text;
+        feed.appendChild(row);
+        feed.scrollTop = feed.scrollHeight;
+    }
+
+    function appendMsg(feed, msg, mine) {
+        if (!feed) return;
+        const row = document.createElement('div');
+        row.className = `msg-row ${mine ? 'mine' : 'theirs'}`;
+        const b = document.createElement('div');
+        b.className = 'msg-bubble';
+        if (msg.body) b.textContent = msg.body;
+        if (msg.mediaData) {
+            const img = document.createElement('img');
+            img.src = msg.mediaData;
+            img.className = 'msg-img';
+            img.addEventListener('click', () => window.open(msg.mediaData, '_blank', 'noopener'));
+            b.appendChild(img);
+        }
+        const meta = document.createElement('div');
+        meta.className = 'msg-meta';
+        meta.textContent = formatTime(msg.createdAt);
+        row.appendChild(b);
+        row.appendChild(meta);
+        feed.appendChild(row);
+        feed.scrollTop = feed.scrollHeight;
+    }
+
+    // ---------------- Actions ----------------
+    async function startVoiceMatch(directTargetId = null) {
+        state.roomMode = 'voice';
+        navigate('voice');
+        setVoiceState('waiting');
+        try {
+            await rtc.startLocalPreview('voice');
+        } catch {
+            // Permission error toast shown by WebRTCManager
+        }
+        if (directTargetId) {
+            state.socket.emit('match:direct', { targetUserId: directTargetId, mode: 'voice' });
+        } else {
+            state.socket.emit('match:join', { mode: 'voice' });
+        }
+    }
+
+    function startTextMatch() {
+        state.roomMode = 'text';
+        navigate('chat');
+        $('rc-messages').innerHTML = '';
+        $('rc-partner-name').textContent = 'Finding a stranger...';
+        $('rc-partner-sub').textContent = '';
+        setChatControls(false);
+        appendSystemMsg($('rc-messages'), 'Looking for a stranger...');
+        state.socket.emit('match:join', { mode: 'text' });
+    }
+
+    // ---------------- Friends / PM ----------------
+    async function loadConversations() {
+        try {
+            const { conversations } = await api('/api/messages/conversations');
+            state.conversations = conversations || [];
+            const empty = $('friends-empty');
+            const active = $('friends-active');
+            const badge = $('nav-pm-badge');
+            let unread = 0;
+            state.conversations.forEach(c => { unread += c.unreadCount || 0; });
+            badge.textContent = String(unread);
+            badge.classList.toggle('hidden', unread <= 0);
+
+            if (!state.conversations.length && !state.activePmPeer) {
+                empty.classList.remove('hidden');
+                active.classList.add('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+            active.classList.remove('hidden');
+            const list = $('pm-conversations');
+            list.innerHTML = '';
+            state.conversations.forEach(c => {
+                const item = document.createElement('div');
+                item.className = `convo-item ${state.activePmPeer?.userId === c.peerId ? 'active' : ''}`;
+                item.innerHTML = `
+                    <span class="vc-avatar sm" style="width:36px;height:36px;font-size:1.1rem;background:${escapeHtml(c.avatarColor || '#0d9488')}">${escapeHtml(c.avatarIcon || '🌸')}</span>
+                    <div>
+                        <div style="font-weight:600;font-size:0.88rem;">${escapeHtml(c.displayAlias)}</div>
+                        <div class="muted small">${c.isOnline ? 'Online' : 'Offline'}</div>
+                    </div>
+                `;
+                item.addEventListener('click', () => openPmThread(c.peerId));
+                list.appendChild(item);
+            });
+        } catch {}
+    }
+
+    async function openPmThread(peerId) {
+        try {
+            const data = await api(`/api/messages/${encodeURIComponent(peerId)}`);
+            state.activePmPeer = data.peer;
+            $('friends-empty').classList.add('hidden');
+            $('friends-active').classList.remove('hidden');
+            $('pm-peer-name').textContent = data.peer.displayAlias;
+            $('pm-peer-sub').textContent = data.peer.isOnline ? 'Online' : 'Offline';
+            $('pm-input').disabled = data.isBlocked;
+            $('pm-send-btn').disabled = data.isBlocked;
+            $('pm-block-btn').disabled = false;
+            $('pm-report-btn').disabled = false;
+            const feed = $('pm-messages');
+            feed.innerHTML = '';
+            data.messages.forEach(m => appendMsg(feed, m, m.senderId === state.user.userId));
+            loadConversations();
+        } catch (err) {
+            toast(err.message, 'error');
+        }
+    }
+
+    // ---------------- Socket.IO ----------------
+    function connectSocket() {
+        const socket = io({
+            auth: { sessionToken: state.token },
+            transports: ['websocket', 'polling']
+        });
+        state.socket = socket;
+        rtc.setSocket(socket);
+
+        socket.on('stats:online', (d) => updateOnlineCounts(d.onlineUsers || 0));
+        socket.on('app:error', ({ message }) => toast(message || 'Something went wrong.', 'error'));
+        socket.on('session:banned', ({ reason }) => {
+            $('banned-reason').textContent = reason || 'Session suspended.';
+            $('banned-overlay').classList.remove('hidden');
+            rtc.shutdown();
+            stopTimer();
+        });
+        socket.on('platform:settings', (s) => {
+            if (state.config) state.config.settings = s;
+            const b = $('announcement-banner');
+            if (s.announcement) { b.textContent = s.announcement; b.classList.remove('hidden'); }
+            else b.classList.add('hidden');
+        });
+
+        socket.on('match:waiting', ({ mode }) => {
+            if (mode === 'voice') setVoiceState('waiting');
+            else if (mode === 'text') {
+                $('rc-messages').innerHTML = '';
+                appendSystemMsg($('rc-messages'), 'Looking for a stranger...');
+                setChatControls(false);
+            }
+        });
+
+        socket.on('match:found', async ({ roomId, mode, partner, isInitiator }) => {
+            state.room = { roomId, mode, partner, isInitiator };
+            state.roomMode = mode;
+            state.lastPartner = partner;
+            if (mode === 'voice') {
+                navigate('voice');
+                setVoiceState('connected', partner);
+                startTimer();
+                try {
+                    if (!rtc.localStream || rtc.mode !== 'voice') await rtc.startLocalPreview('voice');
+                    await rtc.createPeerConnection(roomId, isInitiator);
+                } catch {}
+            } else {
+                navigate('chat');
+                $('rc-messages').innerHTML = '';
+                $('rc-partner-name').textContent = 'Chatting with a stranger';
+                $('rc-partner-sub').textContent = `· ${partner.displayAlias}`;
+                setChatControls(true);
+                appendSystemMsg($('rc-messages'), 'You are now chatting with a stranger. Say hi!');
+            }
+        });
+
+        socket.on('match:partner-left', ({ reason }) => {
+            const prev = state.room?.partner || state.lastPartner;
+            const mode = state.roomMode;
+            rtc.closePeer();
+            stopTimer();
+            state.room = null;
+            if (mode === 'voice') {
+                $('ac-remote-audio').srcObject = null;
+                $('ac-avatar-ring').classList.remove('speaking');
+                setVoiceState('ended', prev);
+            } else {
+                appendSystemMsg($('rc-messages'), 'Stranger disconnected.');
+                setChatControls(false);
+                if ($('rc-auto-rematch')?.checked && reason !== 'left') {
+                    appendSystemMsg($('rc-messages'), 'Looking for a new stranger...');
+                    socket.emit('match:join', { mode: 'text' });
+                }
+            }
+        });
+
+        socket.on('chat:message', (msg) => {
+            const mine = msg.senderId === state.user.userId;
+            if (!mine) state.lastExcerpt = msg.body || '[image]';
+            appendMsg(state.roomMode === 'voice' ? $('ac-messages') : $('rc-messages'), msg, mine);
+        });
+        socket.on('chat:typing', ({ isTyping }) => $('rc-typing')?.classList.toggle('hidden', !isTyping));
+
+        socket.on('webrtc:offer', ({ roomId, sdp }) => rtc.handleOffer(roomId, sdp).catch(() => {}));
+        socket.on('webrtc:answer', ({ roomId, sdp }) => rtc.handleAnswer(roomId, sdp).catch(() => {}));
+        socket.on('webrtc:ice-candidate', ({ roomId, candidate }) => rtc.handleIceCandidate(roomId, candidate));
+
+        socket.on('pm:receive', ({ message, sender }) => {
+            if (state.activePmPeer?.userId === sender.userId && state.activeRoute === 'friends') {
+                appendMsg($('pm-messages'), message, false);
+            } else {
+                toast(`New message from ${sender.displayAlias}`);
+            }
+            loadConversations();
+        });
+        socket.on('pm:sent', ({ message }) => {
+            if (state.activePmPeer?.userId === message.recipientId) appendMsg($('pm-messages'), message, true);
+            loadConversations();
+        });
+    }
+
+    function openReportModal(reportedId, context) {
+        state.reportContext = { reportedId, context };
+        $('report-details').value = '';
+        $('report-modal').classList.remove('hidden');
+    }
+
+    // ---------------- Bind Events ----------------
+    function bindEvents() {
+        // Theme
+        applyTheme(localStorage.getItem(THEME_KEY) || 'dark');
+        $('theme-toggle-btn').addEventListener('click', () => {
+            const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+            applyTheme(next);
+        });
+
+        // Mobile menu
+        $('mobile-menu-btn').addEventListener('click', () => $('mobile-drawer').classList.toggle('hidden'));
+
+        // Hash routing
+        window.addEventListener('hashchange', () => renderRoute(parseRoute()));
+
+        // Start CTAs
+        $('home-start-voice-btn').addEventListener('click', () => requireAgeThen(() => startVoiceMatch()));
+        $('home-start-text-btn').addEventListener('click', () => requireAgeThen(startTextMatch));
+        $('guidelines-start-btn').addEventListener('click', () => requireAgeThen(() => startVoiceMatch()));
+        $('friends-start-btn').addEventListener('click', () => requireAgeThen(() => startVoiceMatch()));
+
+        // Age Verification Modal (strict validation matching hellostrangers)
+        $('age-modal-close').addEventListener('click', () => $('age-modal').classList.add('hidden'));
+        $('age-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const errEl = $('age-error');
+            errEl.classList.add('hidden');
+            const year = parseInt($('age-birth-year').value, 10);
+            const currentYear = new Date().getFullYear();
+            if (!Number.isInteger(year) || year < 1900 || year > currentYear) {
+                errEl.textContent = 'Please enter a valid 4-digit birth year.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+            if (currentYear - year < 18) {
+                errEl.textContent = 'Sorry, hellostrangers is strictly for adults aged 18 and older.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+            if (!$('age-confirm-adult').checked || !$('age-confirm-terms').checked) {
+                errEl.textContent = 'Please check both confirmation boxes to continue.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+            try {
+                const data = await api('/api/verify-age', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        birthYear: year,
+                        confirmedAge: true,
+                        confirmedTerms: true
+                    })
+                });
+                state.user = data.user;
+                $('age-modal').classList.add('hidden');
+                if (typeof state.pendingAction === 'function') {
+                    const fn = state.pendingAction;
+                    state.pendingAction = null;
+                    fn();
+                }
+            } catch (err) {
+                errEl.textContent = err.message;
+                errEl.classList.remove('hidden');
+            }
+        });
+
+        // Helper to cleanly turn off video preview inside call card
+        function resetCallVideoUI() {
+            $('ac-cam-btn')?.classList.remove('on');
+            const lv = $('ac-local-video');
+            if (lv) lv.srcObject = null;
+            const rv = $('ac-remote-video');
+            if (rv) rv.srcObject = null;
+            $('ac-video-stage')?.classList.add('hidden');
+            $('ac-avatar-ring')?.classList.remove('hidden');
+            if (rtc.localStream) {
+                rtc.localStream.getVideoTracks().forEach(t => {
+                    t.stop();
+                    rtc.localStream.removeTrack(t);
+                });
+            }
+        }
+
+        // Video Camera toggle button inside Voice Call controls
+        $('ac-cam-btn')?.addEventListener('click', async () => {
+            const camBtn = $('ac-cam-btn');
+            const existing = rtc.localStream ? rtc.localStream.getVideoTracks()[0] : null;
+            if (existing) {
+                const nextEnabled = !existing.enabled;
+                existing.enabled = nextEnabled;
+                camBtn.classList.toggle('on', nextEnabled);
+                if (rtc.socket && rtc.roomId) {
+                    rtc.socket.emit('webrtc:media-state', {
+                        roomId: rtc.roomId,
+                        audioEnabled: rtc.audioEnabled,
+                        videoEnabled: nextEnabled
+                    });
+                }
+                if (!nextEnabled && !($('ac-remote-video')?.srcObject?.getVideoTracks()?.length)) {
+                    $('ac-video-stage')?.classList.add('hidden');
+                    $('ac-avatar-ring')?.classList.remove('hidden');
+                } else {
+                    $('ac-video-stage')?.classList.remove('hidden');
+                    $('ac-avatar-ring')?.classList.add('hidden');
+                }
+                return;
+            }
+            try {
+                const vStream = await navigator.mediaDevices.getUserMedia({
+                    video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' }
+                });
+                const vTrack = vStream.getVideoTracks()[0];
+                if (!rtc.localStream) rtc.localStream = new MediaStream();
+                rtc.localStream.addTrack(vTrack);
+                rtc.videoEnabled = true;
+                const lv = $('ac-local-video');
+                if (lv) lv.srcObject = new MediaStream([vTrack]);
+                $('ac-video-stage')?.classList.remove('hidden');
+                $('ac-avatar-ring')?.classList.add('hidden');
+                camBtn.classList.add('on');
+
+                if (rtc.pc && rtc.roomId) {
+                    const sender = rtc.pc.getSenders().find(s => s.track && s.track.kind === 'video');
+                    if (sender) {
+                        await sender.replaceTrack(vTrack);
+                    } else {
+                        rtc.pc.addTrack(vTrack, rtc.localStream);
+                        const offer = await rtc.pc.createOffer();
+                        await rtc.pc.setLocalDescription(offer);
+                        rtc.socket.emit('webrtc:offer', { roomId: rtc.roomId, sdp: rtc.pc.localDescription });
+                    }
+                }
+                if (rtc.socket && rtc.roomId) {
+                    rtc.socket.emit('webrtc:media-state', {
+                        roomId: rtc.roomId,
+                        audioEnabled: rtc.audioEnabled,
+                        videoEnabled: true
+                    });
+                }
+            } catch (err) {
+                toast('Camera permission denied or no camera available.', 'error');
+            }
+        });
+
+        // Voice Call Controls
+        $('ac-mic-btn').addEventListener('click', () => {
+            const on = rtc.toggleAudio();
+            $('ac-mic-btn').classList.toggle('off', !on);
+        });
+        $('ac-end-btn').addEventListener('click', () => {
+            const prev = state.room?.partner || state.lastPartner;
+            state.socket.emit('match:leave');
+            resetCallVideoUI();
+            rtc.closePeer();
+            stopTimer();
+            $('ac-remote-audio').srcObject = null;
+            $('ac-avatar-ring').classList.remove('speaking');
+            if (prev) setVoiceState('ended', prev);
+            else navigate('home');
+        });
+        $('ac-next-btn').addEventListener('click', () => {
+            resetCallVideoUI();
+            rtc.closePeer();
+            stopTimer();
+            setVoiceState('waiting');
+            state.socket.emit('match:next', { mode: 'voice' });
+        });
+        $('ac-toggle-chat-btn').addEventListener('click', () => $('ac-chat-drawer').classList.toggle('hidden'));
+        $('ac-add-friend-btn').addEventListener('click', () => {
+            if (!state.room?.partner) return;
+            const pid = state.room.partner.userId;
+            toast(`Added ${state.room.partner.displayAlias} to Friends!`, 'success');
+            state.socket.emit('pm:send', { recipientId: pid, body: '👋 Added you as a friend!' }, () => {
+                loadConversations();
+            });
+        });
+        $('ac-report-btn').addEventListener('click', () => {
+            if (state.room?.partner) openReportModal(state.room.partner.userId, 'voice_chat');
+        });
+
+        // Call Ended Screen
+        document.querySelectorAll('#ac-rating-stars button').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const n = parseInt(btn.dataset.star, 10);
+                document.querySelectorAll('#ac-rating-stars button').forEach(b => {
+                    const active = parseInt(b.dataset.star, 10) <= n;
+                    b.classList.toggle('active', active);
+                    b.textContent = active ? '★' : '☆';
+                });
+                toast(`Thanks for rating ${n}/5!`);
+            });
+        });
+        document.querySelectorAll('#ac-feedback-tags .ce-tag').forEach(tag => {
+            tag.addEventListener('click', () => tag.classList.toggle('selected'));
+        });
+        $('ac-ended-next-btn').addEventListener('click', () => startVoiceMatch());
+        $('ac-ended-report-btn').addEventListener('click', () => {
+            if (state.lastPartner) openReportModal(state.lastPartner.userId, 'voice_chat');
+        });
+        $('ac-ended-lobby-btn').addEventListener('click', () => navigate('home'));
+
+        // Random Text Chat Controls
+        const sendRoomMsg = (inputEl) => {
+            const text = inputEl.value.trim();
+            if (!text || !state.room) return;
+            state.socket.emit('chat:message', { body: text });
+            inputEl.value = '';
+        };
+        $('ac-send-btn').addEventListener('click', () => sendRoomMsg($('ac-input')));
+        $('ac-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); sendRoomMsg($('ac-input')); } });
+        $('rc-send-btn').addEventListener('click', () => sendRoomMsg($('rc-input')));
+        $('rc-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); sendRoomMsg($('rc-input')); } });
+        $('rc-next-btn').addEventListener('click', () => {
+            $('rc-messages').innerHTML = '';
+            appendSystemMsg($('rc-messages'), 'Looking for a stranger...');
+            setChatControls(false);
+            state.socket.emit('match:next', { mode: 'text' });
+        });
+        $('rc-voice-call-btn').addEventListener('click', () => {
+            requireAgeThen(() => startVoiceMatch(state.room?.partner?.userId || null));
+        });
+        $('rc-menu-btn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            $('rc-menu-dropdown').classList.toggle('hidden');
+        });
+        document.addEventListener('click', (e) => {
+            const dd = $('rc-menu-dropdown');
+            if (dd && !dd.contains(e.target) && e.target !== $('rc-menu-btn')) dd.classList.add('hidden');
+        });
+        $('rc-add-friend-btn').addEventListener('click', () => {
+            if (!state.room?.partner) return;
+            navigate('friends');
+            openPmThread(state.room.partner.userId);
+        });
+        $('rc-disconnect-btn').addEventListener('click', () => {
+            state.socket.emit('match:leave');
+            appendSystemMsg($('rc-messages'), 'You disconnected.');
+            setChatControls(false);
+        });
+        $('rc-block-btn').addEventListener('click', async () => {
+            if (!state.room?.partner) return;
+            await api('/api/blocks', { method: 'POST', body: JSON.stringify({ userId: state.room.partner.userId }) });
+            toast('User blocked.', 'success');
+        });
+        $('rc-report-btn').addEventListener('click', () => {
+            if (state.room?.partner) openReportModal(state.room.partner.userId, 'random_chat');
+        });
+
+        // Emoji popover
+        const pop = $('emoji-popover');
+        EMOJIS.forEach(em => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = em;
+            b.addEventListener('click', () => { $('rc-input').value += em; pop.classList.add('hidden'); });
+            pop.appendChild(b);
+        });
+        $('rc-emoji-btn').addEventListener('click', () => pop.classList.toggle('hidden'));
+        $('rc-image-btn').addEventListener('click', () => $('rc-image-input').click());
+        $('rc-image-input').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => state.socket.emit('chat:message', { body: '', mediaData: reader.result, mediaType: file.type });
+            reader.readAsDataURL(file);
+            e.target.value = '';
+        });
+
+        // Friends PM
+        const sendPm = () => {
+            const t = $('pm-input').value.trim();
+            if (!t || !state.activePmPeer) return;
+            state.socket.emit('pm:send', { recipientId: state.activePmPeer.userId, body: t }, (ack) => {
+                if (!ack?.ok) toast(ack?.error || 'Could not send.', 'error');
+            });
+            $('pm-input').value = '';
+        };
+        $('pm-send-btn').addEventListener('click', sendPm);
+        $('pm-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); sendPm(); } });
+        $('pm-block-btn').addEventListener('click', async () => {
+            if (!state.activePmPeer) return;
+            await api('/api/blocks', { method: 'POST', body: JSON.stringify({ userId: state.activePmPeer.userId }) });
+            toast('Blocked.', 'success');
+            openPmThread(state.activePmPeer.userId);
+        });
+        $('pm-report-btn').addEventListener('click', () => {
+            if (state.activePmPeer) openReportModal(state.activePmPeer.userId, 'private_message');
+        });
+
+        // In-call Report Modal
+        $('report-modal-close').addEventListener('click', () => $('report-modal').classList.add('hidden'));
+        $('report-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!state.reportContext) return;
+            try {
+                await api('/api/reports', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        reportedId: state.reportContext.reportedId,
+                        context: state.reportContext.context,
+                        reason: $('report-reason').value,
+                        details: $('report-details').value.trim(),
+                        messageExcerpt: state.lastExcerpt,
+                        alsoBlock: $('report-also-block').checked
+                    })
+                });
+                $('report-modal').classList.add('hidden');
+                toast('Report submitted to moderation.', 'success');
+            } catch (err) {
+                toast(err.message, 'error');
+            }
+        });
+
+        // Contact / Appeal / Report standalone pages
+        $('contact-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            toast('Message sent! Support will reply during BDT hours.', 'success');
+            e.target.reset();
+        });
+        $('appeal-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            toast('Appeal submitted. Typical human review time: 24–48 hours.', 'success');
+            e.target.reset();
+        });
+        document.querySelectorAll('#rp-categories .ce-tag').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('#rp-categories .ce-tag').forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+            });
+        });
+        $('report-page-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const pid = $('rp-partner-id').value.trim().toUpperCase();
+            const cat = document.querySelector('#rp-categories .ce-tag.selected')?.textContent || 'Other';
+            if (/^USER-\d{6}$/.test(pid)) {
+                try {
+                    await api('/api/reports', {
+                        method: 'POST',
+                        body: JSON.stringify({
+                            reportedId: pid,
+                            context: 'report_page',
+                            reason: cat,
+                            details: $('rp-details').value.trim(),
+                            alsoBlock: $('rp-block').checked
+                        })
+                    });
+                } catch {}
+            }
+            toast('Safety report submitted.', 'success');
+            e.target.reset();
+        });
+    }
+
+    async function init() {
+        bindEvents();
+        renderRoute(parseRoute());
+
+        try {
+            state.config = await api('/api/config');
+            rtc.setIceServers(state.config.iceServers);
+            updateOnlineCounts(state.config.onlineUsers || 0);
+        } catch {}
+
+        try {
+            // Fresh random anonymous identity on every reload
+            const session = await api('/api/session', { method: 'POST', body: JSON.stringify({}) });
+            state.token = session.sessionToken;
+            state.user = session.user;
+            state.blockedIds = new Set(session.blockedIds || []);
+        } catch {
+            toast('Failed to initialize session.', 'error');
+            return;
+        }
+        connectSocket();
+    }
+
+    init();
+})();

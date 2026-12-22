@@ -1,0 +1,103 @@
+.admin-login-wrap {
+    position: relative;
+    z-index: 2;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+.admin-tag {
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(139, 92, 246, 0.25);
+    border: 1px solid rgba(139, 92, 246, 0.5);
+    color: #ddd6fe;
+    margin-left: 6px;
+    letter-spacing: 0.06em;
+}
+.admin-title {
+    margin: 0 0 20px;
+    font-size: 1.65rem;
+    letter-spacing: -0.02em;
+}
+.admin-tab { display: none; animation: fadeUp 0.2s ease; }
+.admin-tab.active { display: block; }
+.tab-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+}
+.tab-header-row .admin-title { margin-bottom: 0; }
+
+.kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+}
+.kpi-card {
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.kpi-label {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+}
+.kpi-value {
+    font-size: 2rem;
+    font-weight: 800;
+    font-family: var(--font-mono);
+    letter-spacing: -0.03em;
+}
+.kpi-value.warn { color: #fbbf24; }
+
+.table-wrap { overflow-x: auto; padding: 6px; }
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.86rem;
+}
+.data-table th, .data-table td {
+    text-align: left;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+}
+.data-table th {
+    color: var(--text-muted);
+    font-weight: 600;
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+.data-table tr:last-child td { border-bottom: none; }
+
+.settings-card { max-width: 720px; padding: 24px; }
+.setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+}
+.setting-row h4 { margin: 0 0 3px; font-size: 0.94rem; }
+.setting-row p { margin: 0; }
+.setting-row input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--neon-purple);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+.setting-field { margin-top: 8px; }
+.action-btns { display: flex; gap: 6px; flex-wrap: wrap; }

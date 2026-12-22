@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>hellostrangers — Random Voice Chat With Strangers</title>
+    <meta name="description" content="Meet strangers. Share kindness. Instant anonymous voice and text chat with zero registration.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+    <!-- Announcement Banner -->
+    <div id="announcement-banner" class="announcement-banner hidden" role="status"></div>
+
+    <!-- Header -->
+    <header class="hs-header">
+        <div class="hs-header-inner">
+            <a href="#/" class="hs-brand" data-route="home" aria-label="HelloStrangers home">
+                <span class="hs-logo" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13v-2a8 8 0 0 1 16 0v2"/><rect x="2" y="13" width="4" height="6" rx="1.5"/><rect x="18" y="13" width="4" height="6" rx="1.5"/></svg>
+                </span>
+                <span class="hs-brand-name">HelloStrangers</span>
+            </a>
+
+            <nav class="hs-nav" aria-label="Main navigation">
+                <a href="#/about" class="hs-nav-link" data-route="about">About</a>
+                <a href="#/guidelines" class="hs-nav-link" data-route="guidelines">Guidelines</a>
+                <a href="#/friends" class="hs-nav-link" data-route="friends">Friends <span id="nav-pm-badge" class="badge-dot hidden">0</span></a>
+            </nav>
+
+            <div class="hs-header-right">
+                <button id="theme-toggle-btn" class="hs-icon-btn" type="button" aria-label="Toggle light and dark theme" title="Toggle theme">
+                    <span id="theme-icon-sun" class="theme-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+                    </span>
+                    <span id="theme-icon-moon" class="theme-icon hidden">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                    </span>
+                </button>
+                <button id="mobile-menu-btn" class="hs-icon-btn mobile-only" type="button" aria-label="Open menu">
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobile Drawer -->
+        <div id="mobile-drawer" class="hs-mobile-drawer hidden">
+            <a href="#/friends" data-route="friends">Friends</a>
+            <a href="#/about" data-route="about">About</a>
+            <a href="#/guidelines" data-route="guidelines">Guidelines</a>
+            <a href="#/privacy" data-route="privacy">Privacy</a>
+            <a href="#/contact" data-route="contact">Contact</a>
+        </div>
+    </header>
+
+    <main class="hs-main">
+        <!-- ================= HOME (#/) ================= -->
+        <section id="view-home" class="view active">
+            <div class="hs-hero">
+                <div class="hs-hero-pills">
+                    <span class="hs-pill">A place for genuine conversations</span>
+                    <span class="hs-pill online">
+                        <span class="hs-live-dot"></span>
+                        <span id="home-online-count">0</span> online now
+                    </span>
+                </div>
+
+                <h1 class="hs-hero-title">
+                    Meet strangers.<br>
+                    Share kindness.
+                </h1>
+
+                <p class="hs-hero-sub">
+                    Every stranger is a new story. Start a friendly<br>
+                    conversation and make someone's day better.
+                </p>
+
+                <button id="home-start-voice-btn" class="hs-primary-cta">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+                    Start Voice Chat
+                </button>
+
+                <div class="hs-secondary-link-row">
+                    <button id="home-start-text-btn" class="hs-text-cta">Or start a random text chat →</button>
+                </div>
+
+                <p class="hs-cta-note">
+                    By starting, you agree to follow our
+                    <a href="#/guidelines" data-route="guidelines">community guidelines</a>.
+                </p>
+            </div>
+
+            <div class="hs-inline-guidelines">
+                <h2 class="hs-section-h2">Our Community Guidelines</h2>
+                <div class="hs-glist">
+                    <div class="hs-grow">
+                        <span class="hs-gicon">🛡️</span>
+                        <div>
+                            <h3>Be Kind &amp; Respectful</h3>
+                            <p>Treat everyone with kindness, respect and patience.</p>
+                        </div>
+                    </div>
+                    <div class="hs-grow">
+                        <span class="hs-gicon">🔒</span>
+                        <div>
+                            <h3>Respect Privacy</h3>
+                            <p>Do not share personal information and details with strangers. Never ask for passwords, address or phone number.</p>
+                        </div>
+                    </div>
+                    <div class="hs-grow">
+                        <span class="hs-gicon">🛡️</span>
+                        <div>
+                            <h3>No Harassment</h3>
+                            <p>No bullying, hate speech, threats, sexual harassment or inappropriate behavior.</p>
+                        </div>
+                    </div>
+                    <div class="hs-grow">
+                        <span class="hs-gicon">😊</span>
+                        <div>
+                            <h3>Keep It Friendly</h3>
+                            <p>Listen, communicate politely and respect different opinions.</p>
+                        </div>
+                    </div>
+                    <div class="hs-grow">
+                        <span class="hs-gicon">🚩</span>
+                        <div>
+                            <h3>Report Bad Behavior</h3>
+                            <p>If someone makes you uncomfortable, leave the chat and report them.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="hs-kindness-footer">
+                    <p class="strong">A little kindness goes a long way. ❤️</p>
+                    <p class="muted small">Let's make every conversation a positive experience.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= VOICE CALL (#/voice) ================= -->
+        <section id="view-voice" class="view">
+            <!-- Searching / Active Voice Card -->
+            <div id="ac-call-card" class="vc-card">
+                <div class="vc-top">
+                    <span id="ac-status-pill" class="vc-status-pill idle">
+                        <span class="vc-dot"></span>
+                        <span id="ac-status-text">Finding a stranger...</span>
+                    </span>
+                    <button id="ac-report-btn" class="vc-report-top" disabled>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+                        Block and report
+                    </button>
+                </div>
+
+                <div class="vc-center">
+                    <div id="ac-video-stage" class="vc-video-stage hidden">
+                        <video id="ac-remote-video" autoplay playsinline></video>
+                        <video id="ac-local-video" autoplay muted playsinline></video>
+                    </div>
+                    <div id="ac-avatar-ring" class="vc-avatar-ring">
+                        <div id="ac-partner-avatar" class="vc-avatar">🌸</div>
+                    </div>
+                    <h2 id="ac-partner-name" class="vc-name">Finding a stranger...</h2>
+                    <div id="ac-timer" class="vc-timer mono">00:00</div>
+
+                    <div class="vc-mid-actions">
+                        <button id="ac-add-friend-btn" class="vc-mid-pill" disabled>+ Add friend</button>
+                        <button id="ac-toggle-chat-btn" class="vc-chat-icon-btn" title="Toggle chat">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                        </button>
+                    </div>
+
+                    <p id="ac-sub-status" class="vc-sub">Connected · Relay-assisted clear audio</p>
+                </div>
+
+                <!-- Optional quick text chat drawer during voice call -->
+                <div id="ac-chat-drawer" class="vc-chat-drawer hidden">
+                    <div id="ac-messages" class="messages-feed compact"></div>
+                    <div class="chat-composer compact">
+                        <input id="ac-input" type="text" class="composer-input" placeholder="Send a quick message..." maxlength="1200" disabled>
+                        <button id="ac-send-btn" class="hs-btn-sm-primary" disabled>Send</button>
+                    </div>
+                </div>
+
+                <audio id="ac-remote-audio" autoplay></audio>
+
+                <div class="vc-controls">
+                    <button id="ac-mic-btn" class="vc-pill-btn mute" title="Mute / Unmute">
+                        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+                    </button>
+                    <button id="ac-cam-btn" class="vc-pill-btn cam" title="Turn Camera On / Off">
+                        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+                    </button>
+                    <button id="ac-end-btn" class="vc-pill-btn end">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/><line x1="23" y1="1" x2="1" y2="23"/></svg>
+                        End
+                    </button>
+                    <button id="ac-next-btn" class="vc-pill-btn next">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+                        Next
+                    </button>
+                </div>
+
+                <p class="vc-footnote">Keep your name and number private</p>
+            </div>
+
+            <!-- Call Ended Feedback Screen -->
+            <div id="ac-ended-card" class="ce-card hidden">
+                <div id="ac-ended-avatar" class="vc-avatar sm">🌸</div>
+                <h2 class="ce-title">Call ended</h2>
+                <p id="ac-ended-summary" class="ce-sub">You spoke with Stranger for 00:00</p>
+                <div class="ce-divider"></div>
+                <h3 class="ce-q">How was the conversation &amp; voice quality?</h3>
+                <div id="ac-rating-stars" class="ce-stars" role="group" aria-label="Rate call">
+                    <button type="button" data-star="1">☆</button>
+                    <button type="button" data-star="2">☆</button>
+                    <button type="button" data-star="3">☆</button>
+                    <button type="button" data-star="4">☆</button>
+                    <button type="button" data-star="5">☆</button>
+                </div>
+                <div id="ac-feedback-tags" class="ce-tags">
+                    <button type="button" class="ce-tag">Respectful</button>
+                    <button type="button" class="ce-tag">Clear Audio</button>
+                    <button type="button" class="ce-tag">Great Vibe</button>
+                    <button type="button" class="ce-tag">Lag / 3G Issue</button>
+                    <button type="button" class="ce-tag">Too Loud</button>
+                </div>
+                <div class="ce-actions">
+                    <button type="button" id="ac-ended-next-btn" class="ce-btn-primary">▷| Find Next</button>
+                    <button type="button" id="ac-ended-report-btn" class="ce-btn-amber">🚩 Report Partner</button>
+                    <button type="button" id="ac-ended-lobby-btn" class="ce-btn-link">Back to Lobby</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= RANDOM TEXT CHAT (#/chat) ================= -->
+        <section id="view-chat" class="view">
+            <div class="sc-shell">
+                <div class="sc-header-pill">
+                    <div class="sc-header-left">
+                        <div class="sc-overlap-logo" aria-hidden="true">
+                            <span class="sc-dot-green"></span>
+                            <span class="sc-dot-coral"></span>
+                        </div>
+                        <div class="sc-header-meta">
+                            <div id="rc-partner-name" class="sc-title">Chatting with a stranger</div>
+                            <div class="sc-online-row">
+                                <span class="hs-live-dot"></span>
+                                <span id="rc-online-count" class="mono">0</span>
+                                <span>online</span>
+                                <span id="rc-partner-sub" class="sc-sub-sep"></span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="sc-header-right">
+                        <button id="rc-voice-call-btn" class="sc-circle-btn green" title="Switch to Voice Call">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+                        </button>
+                        <div class="sc-menu-wrap">
+                            <button id="rc-menu-btn" class="sc-circle-btn" aria-label="Options">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+                            </button>
+                            <div id="rc-menu-dropdown" class="sc-dropdown hidden">
+                                <label class="sc-dropdown-item">
+                                    <span>Auto-next on leave</span>
+                                    <input type="checkbox" id="rc-auto-rematch" checked>
+                                </label>
+                                <button id="rc-emoji-btn" class="sc-dropdown-item" disabled>😊 Insert Emoji</button>
+                                <button id="rc-image-btn" class="sc-dropdown-item" disabled>🖼️ Share Image</button>
+                                <button id="rc-add-friend-btn" class="sc-dropdown-item" disabled>+ Add Friend</button>
+                                <button id="rc-disconnect-btn" class="sc-dropdown-item" disabled>⏹ Disconnect</button>
+                                <div class="sc-dropdown-divider"></div>
+                                <button id="rc-block-btn" class="sc-dropdown-item danger-text" disabled>🚫 Block Stranger</button>
+                                <button id="rc-report-btn" class="sc-dropdown-item danger-text" disabled>🚩 Report Stranger</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="rc-messages" class="sc-messages-feed">
+                    <div class="sc-system-line">Looking for a stranger...</div>
+                </div>
+
+                <div id="rc-typing" class="sc-typing hidden">Stranger is typing...</div>
+
+                <input type="file" id="rc-image-input" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+                <div class="sc-bottom-bar">
+                    <button id="rc-next-btn" class="sc-pill-btn">Next</button>
+                    <input id="rc-input" type="text" class="sc-input" placeholder="Type a message" maxlength="1200" disabled autocomplete="off">
+                    <button id="rc-send-btn" class="sc-send-btn" aria-label="Send" disabled>
+                        <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4l17.45-7.48a1 1 0 000-1.84L3.4 3.6a.993.993 0 00-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z"/></svg>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= ABOUT (#/about) ================= -->
+        <section id="view-about" class="view">
+            <div class="hs-page-narrow">
+                <div class="hs-page-hero">
+                    <span class="hs-pill">🌐 Made for Bangladesh</span>
+                    <h1 class="hs-page-h1">Warm, respectful voice chat—built closer to home.</h1>
+                    <p class="hs-page-lead">
+                        HelloStrangers is a voice-first anonymous conversation space engineered for adults seeking genuine connection with low latency, local language safety, and zero mandatory accounts.
+                    </p>
+                </div>
+
+                <div class="hs-grid-3">
+                    <div class="hs-card">
+                        <h3>Voice first</h3>
+                        <p>Real intonation builds empathy faster than anonymous text walls; optional text chat stays cleanly out of the way.</p>
+                    </div>
+                    <div class="hs-card">
+                        <h3>Local moderation</h3>
+                        <p>Real-time filtering and rate limiting handle Bangla script, romanized Banglish, and English safely.</p>
+                    </div>
+                    <div class="hs-card">
+                        <h3>Low-bandwidth speed</h3>
+                        <p>Adaptive Opus audio with echo cancellation, noise suppression, and auto-gain control for 3G/4G connections.</p>
+                    </div>
+                </div>
+
+                <div class="hs-arch-box hs-card">
+                    <h2>Voice &amp; Moderation Architecture</h2>
+                    <p class="muted small">For transparency, here is how a call moves through HelloStrangers:</p>
+                    <div class="hs-grid-2">
+                        <div class="hs-subcard">
+                            <span class="hs-tag-sm">Media</span>
+                            <h4>WebRTC + STUN/TURN</h4>
+                            <p>Peer-to-peer Opus audio with noise suppression, echo cancellation, AGC, and TURN relay support for mobile NAT traversal.</p>
+                        </div>
+                        <div class="hs-subcard">
+                            <span class="hs-tag-sm">Matching</span>
+                            <h4>Real-Time Queue Engine</h4>
+                            <p>Socket.IO matchmaking pairs available users instantly and skips self, blocked, or banned sessions.</p>
+                        </div>
+                        <div class="hs-subcard">
+                            <span class="hs-tag-sm">Safety</span>
+                            <h4>Automated Filtering &amp; Reports</h4>
+                            <p>Rate limiting, duplicate-spam checks, phrase filtering, and one-tap reporting protect every conversation.</p>
+                        </div>
+                        <div class="hs-subcard">
+                            <span class="hs-tag-sm">Privacy</span>
+                            <h4>Ephemeral Sessions</h4>
+                            <p>Zero raw audio is retained, no private IPs are exposed to peers, and sessions stay anonymous.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= GUIDELINES (#/guidelines) ================= -->
+        <section id="view-guidelines" class="view">
+            <div class="hs-page-narrow">
+                <div class="hs-page-hero">
+                    <span class="hs-pill">🛡️ Community Guidelines</span>
+                    <h1 class="hs-page-h1">Welcome to HelloStrangers ❤️</h1>
+                    <p class="hs-page-lead">
+                        A place where strangers become friends through meaningful conversations. We believe every conversation should be built on kindness, respect and understanding.
+                    </p>
+                </div>
+
+                <div class="hs-card">
+                    <h2>Our Community Rules</h2>
+                    <div class="hs-rules-stack">
+                        <div class="hs-rule-card"><h4>1. Be Respectful</h4><p>Treat everyone with kindness. Respect different opinions, cultures and backgrounds.</p></div>
+                        <div class="hs-rule-card"><h4>2. No Harassment</h4><p>Bullying, hate speech, threats, discrimination and sexual harassment are strictly prohibited.</p></div>
+                        <div class="hs-rule-card"><h4>3. Respect Privacy</h4><p>Do not share personal information and details with strangers. Never pressure anyone to share photos, social media accounts or contact details.</p></div>
+                        <div class="hs-rule-card"><h4>4. Keep Conversations Friendly</h4><p>Be polite, listen to others and make conversations enjoyable for everyone.</p></div>
+                        <div class="hs-rule-card"><h4>5. No Spam or Abuse</h4><p>Avoid spam, scams, advertising and any attempt to misuse the platform.</p></div>
+                        <div class="hs-rule-card"><h4>6. Report Inappropriate Behavior</h4><p>If someone makes you uncomfortable, leave the conversation and report the user.</p></div>
+                        <div class="hs-rule-card"><h4>7. Be Yourself, Be Kind</h4><p>You never know what someone is going through. A little kindness can make a big difference.</p></div>
+                    </div>
+                </div>
+
+                <div class="hs-promise-box">
+                    <h2>Our Promise</h2>
+                    <p class="muted">HelloStrangers is built for friendly and meaningful connections. We want everyone to feel welcome, comfortable and respected.</p>
+                    <p class="strong">Connect with strangers. Leave a little kindness behind. ❤️</p>
+                    <div class="hs-action-pair">
+                        <button class="hs-btn-primary" id="guidelines-start-btn">Start Chatting</button>
+                        <a href="#/privacy" class="hs-btn-outline" data-route="privacy">Privacy Notice</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= FRIENDS (#/friends) ================= -->
+        <section id="view-friends" class="view">
+            <div class="hs-page-narrow">
+                <div id="friends-empty" class="hs-empty-card hs-card">
+                    <div class="hs-empty-icon">
+                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    </div>
+                    <h1>No Friends Yet</h1>
+                    <p class="muted">During a voice chat, tap <strong>Add friend</strong>. Once connected, they will appear here and you can message them anytime.</p>
+                    <button id="friends-start-btn" class="hs-btn-primary">Start Chatting →</button>
+                </div>
+
+                <div id="friends-active" class="pm-layout hs-card hidden">
+                    <aside class="pm-sidebar">
+                        <div class="pm-sidebar-header">
+                            <h3>Friends &amp; Messages</h3>
+                        </div>
+                        <div id="pm-conversations" class="pm-convo-list"></div>
+                    </aside>
+                    <div class="pm-thread">
+                        <div class="chat-topbar">
+                            <div>
+                                <div id="pm-peer-name" class="partner-name">Select a friend</div>
+                                <div id="pm-peer-sub" class="muted small">Offline</div>
+                            </div>
+                            <div class="topbar-controls">
+                                <button id="pm-block-btn" class="hs-btn-outline sm" disabled>Block</button>
+                                <button id="pm-report-btn" class="hs-btn-outline sm" disabled>Report</button>
+                            </div>
+                        </div>
+                        <div id="pm-messages" class="messages-feed"></div>
+                        <div id="pm-typing" class="sc-typing hidden">Typing...</div>
+                        <div class="chat-composer">
+                            <input id="pm-input" type="text" class="composer-input" placeholder="Write a message..." maxlength="1200" disabled>
+                            <button id="pm-send-btn" class="hs-btn-sm-primary" disabled>Send</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= PRIVACY (#/privacy) ================= -->
+        <section id="view-privacy" class="view">
+            <div class="hs-page-narrow">
+                <div class="hs-page-hero left">
+                    <span class="hs-pill">🔒 Privacy &amp; Data Residency</span>
+                    <h1 class="hs-page-h1">Privacy Policy</h1>
+                    <p class="muted small">Effective Date: December 2026</p>
+                </div>
+                <div class="hs-warning-box">
+                    <strong>Draft Notice:</strong> This policy template should be reviewed by qualified legal counsel before public launch.
+                </div>
+                <div class="hs-card doc-prose">
+                    <h3>1. Anonymous Sessions</h3>
+                    <p>You do not need an account, email, or phone number. Every session uses a temporary hashed token and never exposes private IP addresses to other users.</p>
+                    <h3>2. Audio &amp; Text Retention</h3>
+                    <table class="hs-table">
+                        <thead><tr><th>Data Type</th><th>Retention</th></tr></thead>
+                        <tbody>
+                            <tr><td>Unflagged voice audio</td><td>Peer-to-peer / not stored</td></tr>
+                            <tr><td>Unflagged random text chat</td><td>Ephemeral (cleared when chat ends)</td></tr>
+                            <tr><td>Reported message excerpts</td><td>Kept for admin review</td></tr>
+                            <tr><td>Ban / block records</td><td>Stored until lifted</td></tr>
+                        </tbody>
+                    </table>
+                    <h3>3. Safety &amp; Blocking</h3>
+                    <p>Blocking immediately ends the current call or chat and prevents future matching or messages between both sessions.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TERMS (#/terms) ================= -->
+        <section id="view-terms" class="view">
+            <div class="hs-page-narrow">
+                <div class="hs-page-hero left">
+                    <span class="hs-pill">Legal</span>
+                    <h1 class="hs-page-h1">Terms of Service</h1>
+                    <p class="muted small">Effective Date: December 2026</p>
+                </div>
+                <div class="hs-card doc-prose">
+                    <h3>1. Eligibility</h3>
+                    <p>You must be at least 18 years old to use HelloStrangers.</p>
+                    <h3>2. Acceptable Use</h3>
+                    <p>No harassment, hate speech, threats, sexual content, scams, spam, or unauthorized recording of other participants.</p>
+                    <h3>3. Moderation &amp; Enforcement</h3>
+                    <p>Violations may result in immediate disconnection, blocking, or session suspension. If you believe an action was made in error, visit the <a href="#/appeal" data-route="appeal">Appeal page</a>.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= CONTACT (#/contact) ================= -->
+        <section id="view-contact" class="view">
+            <div class="hs-page-narrow">
+                <div class="hs-page-hero left">
+                    <span class="hs-pill">Support</span>
+                    <h1 class="hs-page-h1">Contact &amp; Support</h1>
+                </div>
+                <div class="hs-contact-grid">
+                    <form id="contact-form" class="hs-card">
+                        <label class="hs-label" for="contact-topic">Topic</label>
+                        <select id="contact-topic" class="hs-input">
+                            <option>General Feedback</option>
+                            <option>Safety Concern</option>
+                            <option>Technical Issue / Bug</option>
+                            <option>Privacy Request</option>
+                            <option>Partnership</option>
+                        </select>
+                        <label class="hs-label" for="contact-name">Name or alias</label>
+                        <input id="contact-name" type="text" class="hs-input" placeholder="Optional">
+                        <label class="hs-label" for="contact-email">Email *</label>
+                        <input id="contact-email" type="email" class="hs-input" required placeholder="you@example.com">
+                        <label class="hs-label" for="contact-message">Message *</label>
+                        <textarea id="contact-message" class="hs-input" rows="4" required placeholder="How can we help?"></textarea>
+                        <button type="submit" class="hs-btn-primary full">Send Message</button>
+                    </form>
+                    <div class="hs-contact-side">
+                        <div class="hs-card">
+                            <h3>Need to contest a strike?</h3>
+                            <p class="muted small">Submit a human review request for any ban or moderation strike.</p>
+                            <a href="#/appeal" class="hs-btn-outline" data-route="appeal">Go to Appeal Page</a>
+                        </div>
+                        <div class="hs-card">
+                            <h3>Report harmful behavior</h3>
+                            <p class="muted small">Flag abusive partners or inappropriate content directly to moderation.</p>
+                            <a href="#/report" class="hs-btn-amber" data-route="report">Report a User</a>
+                        </div>
+                        <div class="hs-card">
+                            <h3>Support Hours (BDT)</h3>
+                            <p class="muted small">Sun–Thu: 10:00 AM–8:00 PM BDT<br>Urgent safety reports: 24/7</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= APPEAL (#/appeal) ================= -->
+        <section id="view-appeal" class="view">
+            <div class="hs-page-narrow">
+                <div class="hs-page-hero left">
+                    <span class="hs-pill">Fair Human Review</span>
+                    <h1 class="hs-page-h1">Appeal a strike or ban</h1>
+                </div>
+                <form id="appeal-form" class="hs-card">
+                    <label class="hs-label" for="appeal-ref">Case Reference ID</label>
+                    <input id="appeal-ref" type="text" class="hs-input mono" placeholder="e.g. CASE-1024">
+                    <label class="hs-label" for="appeal-email">Contact email *</label>
+                    <input id="appeal-email" type="email" class="hs-input" required placeholder="you@example.com">
+                    <label class="hs-label" for="appeal-reason">Reason</label>
+                    <select id="appeal-reason" class="hs-input">
+                        <option>Mistaken identity / false report</option>
+                        <option>Banglish / automated filter false positive</option>
+                        <option>Context misunderstood</option>
+                        <option>Technical issue</option>
+                        <option>Other</option>
+                    </select>
+                    <label class="hs-label" for="appeal-explanation">Explanation *</label>
+                    <textarea id="appeal-explanation" class="hs-input" rows="4" required></textarea>
+                    <label class="hs-check"><input type="checkbox" required><span>I confirm the information provided is accurate and truthful.</span></label>
+                    <p class="muted small">Typical human review time: 24–48 hours (BDT).</p>
+                    <button type="submit" class="hs-btn-primary full">Submit Appeal</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- ================= REPORT PAGE (#/report) ================= -->
+        <section id="view-report" class="view">
+            <div class="hs-page-narrow">
+                <div class="hs-page-hero left">
+                    <span class="hs-pill warn">🚩 Safety Report</span>
+                    <h1 class="hs-page-h1">Report a user</h1>
+                </div>
+                <form id="report-page-form" class="hs-card">
+                    <div class="hs-grid-2">
+                        <div>
+                            <label class="hs-label" for="rp-partner-id">Partner ID (if known)</label>
+                            <input id="rp-partner-id" type="text" class="hs-input mono" placeholder="e.g. USER-123456">
+                        </div>
+                        <div>
+                            <label class="hs-label" for="rp-urgency">Urgency</label>
+                            <select id="rp-urgency" class="hs-input">
+                                <option>Standard</option>
+                                <option>Urgent</option>
+                                <option>Critical</option>
+                            </select>
+                        </div>
+                    </div>
+                    <label class="hs-label">Category</label>
+                    <div id="rp-categories" class="ce-tags left">
+                        <button type="button" class="ce-tag selected">Profanity / Abuse</button>
+                        <button type="button" class="ce-tag">Harassment / Bullying</button>
+                        <button type="button" class="ce-tag">Sexual / Explicit Content</button>
+                        <button type="button" class="ce-tag">Hate Speech / Discrimination</button>
+                        <button type="button" class="ce-tag">Threats or Violence</button>
+                        <button type="button" class="ce-tag">Sharing Personal Info</button>
+                        <button type="button" class="ce-tag">Recording Without Consent</button>
+                        <button type="button" class="ce-tag">Suspected Minor (Under 18)</button>
+                        <button type="button" class="ce-tag">Spam / Scam (bKash/Nagad)</button>
+                    </div>
+                    <label class="hs-label" for="rp-details">Details *</label>
+                    <textarea id="rp-details" class="hs-input" rows="4" required placeholder="Describe what happened..."></textarea>
+                    <label class="hs-check"><input id="rp-block" type="checkbox" checked><span>Block this user so we never match again.</span></label>
+                    <button type="submit" class="hs-btn-primary full">Submit Report</button>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="hs-footer">
+        <div class="hs-footer-inner">
+            <div class="hs-footer-left">
+                <span class="hs-logo sm" aria-hidden="true">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 13v-2a8 8 0 0 1 16 0v2"/><rect x="2" y="13" width="4" height="6" rx="1.5"/><rect x="18" y="13" width="4" height="6" rx="1.5"/></svg>
+                </span>
+                <span>HelloStrangers · Connect with kindness</span>
+            </div>
+            <div class="hs-footer-links">
+                <a href="#/about" data-route="about">About</a>
+                <a href="#/privacy" data-route="privacy">Privacy</a>
+                <a href="#/guidelines" data-route="guidelines">Rules</a>
+                <a href="#/contact" data-route="contact">Contact</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ================= 18+ VERIFICATION MODAL ================= -->
+    <div id="age-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="age-modal-title">
+        <div class="age-card">
+            <div class="age-top">
+                <span class="age-badge">🔒 18+ Verification Required</span>
+                <button type="button" id="age-modal-close" class="hs-icon-btn" aria-label="Close">✕</button>
+            </div>
+            <h2 id="age-modal-title">Before you start talking</h2>
+            <p class="age-desc">
+                hellostrangers is strictly for adults (<strong>18 years and older</strong>) located in <strong>Bangladesh</strong>. Please confirm your age and accept our safety rules.
+            </p>
+            <form id="age-form" novalidate>
+                <label class="hs-label" for="age-birth-year">Your birth year</label>
+                <input id="age-birth-year" type="number" class="hs-input mono" placeholder="e.g. 2001" min="1900" max="2026">
+
+                <label class="hs-check">
+                    <input id="age-confirm-adult" type="checkbox">
+                    <span>I confirm that I am <strong>18 years or older</strong> and understand I must not share personal info or record others without consent.</span>
+                </label>
+
+                <label class="hs-check">
+                    <input id="age-confirm-terms" type="checkbox">
+                    <span>I agree to the <a href="#/guidelines" data-route="guidelines" class="age-inline-link">Community Guidelines</a>, <a href="#/terms" data-route="terms" class="age-inline-link">Terms</a>, and <a href="#/privacy" data-route="privacy" class="age-inline-link">Privacy Policy</a>, including real-time automated Bangla, Banglish &amp; English voice moderation hosted in Bangladesh.</span>
+                </label>
+
+                <div id="age-error" class="form-error hidden"></div>
+
+                <button type="submit" class="hs-btn-primary full lg">✓ Confirm &amp; Continue</button>
+                <a href="https://www.google.com/" class="age-exit-link">I am under 18 — Exit</a>
+            </form>
+            <p class="age-foot">Confirmed securely on your device.</p>
+        </div>
+    </div>
+
+    <!-- ================= REPORT MODAL (IN-CALL) ================= -->
+    <div id="report-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+        <div class="age-card">
+            <div class="age-top">
+                <span class="age-badge warn">🚩 Report User</span>
+                <button type="button" id="report-modal-close" class="hs-icon-btn" aria-label="Close">✕</button>
+            </div>
+            <h2>Report this partner</h2>
+            <form id="report-form">
+                <label class="hs-label" for="report-reason">Reason</label>
+                <select id="report-reason" class="hs-input">
+                    <option>Profanity / Abuse</option>
+                    <option>Harassment / Bullying</option>
+                    <option>Sexual / Explicit Content</option>
+                    <option>Hate Speech / Threats</option>
+                    <option>Suspected Minor (Under 18)</option>
+                    <option>Spam / Scam</option>
+                    <option>Other</option>
+                </select>
+                <label class="hs-label" for="report-details">Details (optional)</label>
+                <textarea id="report-details" class="hs-input" rows="3" maxlength="500"></textarea>
+                <label class="hs-check">
+                    <input id="report-also-block" type="checkbox" checked>
+                    <span>Also block this user so we never match again.</span>
+                </label>
+                <button type="submit" class="hs-btn-primary full">Submit Report</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Emoji Picker -->
+    <div id="emoji-popover" class="emoji-popover hidden"></div>
+
+    <!-- Banned Overlay -->
+    <div id="banned-overlay" class="modal-backdrop hidden">
+        <div class="age-card center">
+            <div style="font-size:2.4rem;margin-bottom:8px;">⛔</div>
+            <h2>Session Suspended</h2>
+            <p id="banned-reason" class="muted">This anonymous session has been suspended by moderation.</p>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/js/webrtc.js"></script>
+    <script src="/js/app.js"></script>
+</body>
+</html>
