@@ -42,7 +42,9 @@
 
         conversations: [],
         activePmPeer: null,
-        reportContext: null
+        reportContext: null,
+        pendingEmits: [],
+        initPromise: null
     };
 
     const rtc = new WebRTCManager({
@@ -146,7 +148,10 @@
     }
 
     // ---------------- Age Verification Gate ----------------
-    function requireAgeThen(fn) {
+    async function requireAgeThen(fn) {
+        if (!state.user && state.initPromise) {
+            await state.initPromise.catch(() => {});
+        }
         const mustVerify = state.config?.settings?.requireAgeVerification !== false;
         if (mustVerify && state.user && !state.user.ageVerified) {
             state.pendingAction = fn;
@@ -178,6 +183,10 @@
         state.waitTimer = setInterval(() => {
             sec++;
             if ($('ac-wait-timer')) $('ac-wait-timer').textContent = formatDuration(sec);
+            // Safety re-sync every 5s while waiting so user never gets stuck out of queue
+            if (sec % 5 === 0 && !state.room && state.roomMode === 'voice' && state.socket?.connected) {
+                state.socket.emit('match:join', { mode: 'voice' });
+            }
         }, 1000);
     }
 
@@ -305,13 +314,10 @@
     }
 
     function emitWhenConnected(event, payload) {
-        if (!state.socket) return;
-        if (state.socket.connected) {
+        if (state.socket && state.socket.connected) {
             state.socket.emit(event, payload);
         } else {
-            state.socket.once('connect', () => {
-                state.socket.emit(event, payload);
-            });
+            state.pendingEmits.push({ event, payload });
         }
     }
 
@@ -490,6 +496,10 @@
 
         socket.on('connect', () => {
             socket.emit('stats:request');
+            while (state.pendingEmits.length > 0) {
+                const item = state.pendingEmits.shift();
+                socket.emit(item.event, item.payload);
+            }
         });
 
         socket.on('connect_error', (err) => {
@@ -1068,5 +1078,5 @@
         }
     }
 
-    init();
+    state.initPromise = init();
 })();
