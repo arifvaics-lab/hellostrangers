@@ -62,7 +62,10 @@
             localAudioCtx.close().catch(() => {});
             localAudioCtx = null;
         }
-        $('ac-mic-btn')?.classList.remove('speaking');
+        if ($('ac-mic-btn')) {
+            $('ac-mic-btn').classList.remove('speaking');
+            $('ac-mic-btn').style.transform = '';
+        }
     }
 
     function startLocalVoiceLevelMonitor(stream) {
@@ -72,18 +75,29 @@
         if (!AudioCtx) return;
         try {
             localAudioCtx = new AudioCtx();
+            if (localAudioCtx.state === 'suspended') localAudioCtx.resume().catch(() => {});
             const source = localAudioCtx.createMediaStreamSource(stream);
             const analyser = localAudioCtx.createAnalyser();
             analyser.fftSize = 256;
+            analyser.smoothingTimeConstant = 0.65;
             source.connect(analyser);
             const data = new Uint8Array(analyser.frequencyBinCount);
             const micBtn = $('ac-mic-btn');
             const tick = () => {
+                if (localAudioCtx && localAudioCtx.state === 'suspended') {
+                    localAudioCtx.resume().catch(() => {});
+                }
                 analyser.getByteFrequencyData(data);
                 let sum = 0;
                 for (let i = 0; i < data.length; i++) sum += data[i];
                 const avg = sum / data.length;
-                if (micBtn) micBtn.classList.toggle('speaking', rtc.audioEnabled && avg > 14);
+                const speaking = rtc.audioEnabled && avg > 6;
+                if (micBtn) {
+                    micBtn.classList.toggle('speaking', speaking);
+                    micBtn.style.transform = speaking
+                        ? `scale(${(1 + Math.min(0.14, avg / 260)).toFixed(3)})`
+                        : '';
+                }
                 localRafId = requestAnimationFrame(tick);
             };
             tick();
@@ -101,7 +115,10 @@
             voiceAudioCtx.close().catch(() => {});
             voiceAudioCtx = null;
         }
-        $('ac-avatar-ring')?.classList.remove('speaking');
+        if ($('ac-avatar-ring')) {
+            $('ac-avatar-ring').classList.remove('speaking');
+            $('ac-avatar-ring').style.transform = '';
+        }
         stopLocalVoiceLevelMonitor();
     }
 
@@ -112,18 +129,29 @@
         if (!AudioCtx) return;
         try {
             voiceAudioCtx = new AudioCtx();
+            if (voiceAudioCtx.state === 'suspended') voiceAudioCtx.resume().catch(() => {});
             const source = voiceAudioCtx.createMediaStreamSource(stream);
             const analyser = voiceAudioCtx.createAnalyser();
             analyser.fftSize = 256;
+            analyser.smoothingTimeConstant = 0.65;
             source.connect(analyser);
             const data = new Uint8Array(analyser.frequencyBinCount);
             const ring = $('ac-avatar-ring');
             const tick = () => {
+                if (voiceAudioCtx && voiceAudioCtx.state === 'suspended') {
+                    voiceAudioCtx.resume().catch(() => {});
+                }
                 analyser.getByteFrequencyData(data);
                 let sum = 0;
                 for (let i = 0; i < data.length; i++) sum += data[i];
                 const avg = sum / data.length;
-                if (ring) ring.classList.toggle('speaking', avg > 14);
+                const speaking = avg > 6;
+                if (ring) {
+                    ring.classList.toggle('speaking', speaking);
+                    ring.style.transform = speaking
+                        ? `scale(${(1 + Math.min(0.16, avg / 220)).toFixed(3)})`
+                        : '';
+                }
                 voiceRafId = requestAnimationFrame(tick);
             };
             tick();
