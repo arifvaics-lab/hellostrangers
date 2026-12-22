@@ -891,16 +891,6 @@
             pop.appendChild(b);
         });
         $('rc-emoji-btn').addEventListener('click', () => pop.classList.toggle('hidden'));
-        $('rc-image-btn').addEventListener('click', () => $('rc-image-input').click());
-        $('rc-image-input').addEventListener('change', (e) => {
-            const file = e.target.files[0];
-            if (!file) return;
-            compressImageForChat(file, (mediaData, mediaType) => {
-                if (!mediaData) return toast('Could not process image.', 'error');
-                state.socket.emit('chat:message', { body: '', mediaData, mediaType });
-            });
-            e.target.value = '';
-        });
 
         // Friends PM
         const sendPm = () => {

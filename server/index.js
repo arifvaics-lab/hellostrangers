@@ -863,14 +863,10 @@ async function createApp() {
             }
 
             const rawText = sanitizeText(payload?.body || '', config.maxMessageLength);
-            const imgCheck = validateImagePayload(payload?.mediaData, payload?.mediaType);
-            if (!imgCheck.valid) {
-                return socket.emit('app:error', { message: imgCheck.error });
+            if (payload?.mediaData) {
+                return socket.emit('app:error', { message: 'Image and video sharing is disabled in chat.' });
             }
-            if (imgCheck.mediaData && !settings.allowImageUploads) {
-                return socket.emit('app:error', { message: 'Image sharing is currently disabled.' });
-            }
-            if (!rawText && !imgCheck.mediaData) return;
+            if (!rawText) return;
 
             const rate = checkRateLimit(userId, rawText);
             if (!rate.allowed) {
@@ -883,8 +879,8 @@ async function createApp() {
                 roomId: room.id,
                 senderId: userId,
                 body: filtered.text,
-                mediaData: imgCheck.mediaData,
-                mediaType: imgCheck.mediaType,
+                mediaData: null,
+                mediaType: null,
                 flagged: filtered.flagged,
                 status: 'sent',
                 createdAt: new Date().toISOString()
@@ -993,14 +989,10 @@ async function createApp() {
                 }
 
                 const rawText = sanitizeText(payload?.body || '', config.maxMessageLength);
-                const imgCheck = validateImagePayload(payload?.mediaData, payload?.mediaType);
-                if (!imgCheck.valid) {
-                    return respond({ ok: false, error: imgCheck.error });
+                if (payload?.mediaData) {
+                    return respond({ ok: false, error: 'Image and video sharing is disabled in chat.' });
                 }
-                if (imgCheck.mediaData && !settings.allowImageUploads) {
-                    return respond({ ok: false, error: 'Image sharing is currently disabled.' });
-                }
-                if (!rawText && !imgCheck.mediaData) {
+                if (!rawText) {
                     return respond({ ok: false, error: 'Message cannot be empty.' });
                 }
 
@@ -1016,8 +1008,8 @@ async function createApp() {
                     senderId: userId,
                     recipientId,
                     body: filtered.text,
-                    mediaData: imgCheck.mediaData,
-                    mediaType: imgCheck.mediaType,
+                    mediaData: null,
+                    mediaType: null,
                     status: isRecipientOnline ? 'delivered' : 'sent',
                     createdAt: new Date().toISOString()
                 };

@@ -9,7 +9,7 @@ const DEFAULT_SETTINGS = {
     allowVoiceChat: true,
     allowVideoChat: true,
     allowPrivateMessages: true,
-    allowImageUploads: true,
+    allowImageUploads: false,
     requireAgeVerification: true,
     minAgeYears: config.minAgeYears,
     profanityFilterEnabled: true,

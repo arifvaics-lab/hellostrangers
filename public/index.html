@@ -272,7 +272,7 @@
                                     <input type="checkbox" id="rc-auto-rematch" checked>
                                 </label>
                                 <button id="rc-emoji-btn" class="sc-dropdown-item" disabled>😊 Insert Emoji</button>
-                                <button id="rc-image-btn" class="sc-dropdown-item" disabled>🖼️ Share Image</button>
+                                <button id="rc-image-btn" class="hidden" type="button"></button>
                                 <button id="rc-add-friend-btn" class="sc-dropdown-item" disabled>+ Add Friend</button>
                                 <button id="rc-disconnect-btn" class="sc-dropdown-item" disabled>⏹ Disconnect</button>
                                 <div class="sc-dropdown-divider"></div>
@@ -289,7 +289,6 @@
 
                 <div id="rc-typing" class="sc-typing hidden">Stranger is typing...</div>
 
-                <input type="file" id="rc-image-input" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
                 <div class="sc-bottom-bar">
                     <button id="rc-next-btn" class="sc-pill-btn">Next</button>
                     <input id="rc-input" type="text" class="sc-input" placeholder="Type a message" maxlength="1200" disabled autocomplete="off">
