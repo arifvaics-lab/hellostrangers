@@ -1027,3 +1027,37 @@ button, a, input, select, textarea {
 .hs-btn-sm-primary {
     flex-shrink: 0;
 }
+
+
+/* Safety Report Page styling matching screenshot */
+#rp-categories .ce-tag.selected {
+    background: #F9FAFB;
+    color: #0B0B0D;
+    border-color: #F9FAFB;
+    font-weight: 600;
+}
+.rp-footer-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+}
+.rp-submit-red {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: #ef4444;
+    color: #ffffff;
+    border: none;
+    border-radius: 999px;
+    font-family: inherit;
+    font-size: 0.94rem;
+    font-weight: 700;
+    padding: 12px 26px;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+.rp-submit-red:hover { background: #dc2626; }

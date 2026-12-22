@@ -560,6 +560,7 @@
                 <div class="hs-page-hero left">
                     <span class="hs-pill warn">🚩 Safety Report</span>
                     <h1 class="hs-page-h1">Report a user</h1>
+                    <p class="muted">Help keep HeyStrangersChat safe. Reports go straight to our moderation team and you can block the partner from matching with you again.</p>
                 </div>
                 <form id="report-page-form" class="hs-card">
                     <div class="hs-grid-2">
@@ -576,7 +577,7 @@
                             </select>
                         </div>
                     </div>
-                    <label class="hs-label">Category</label>
+                    <label class="hs-label">What happened? *</label>
                     <div id="rp-categories" class="ce-tags left">
                         <button type="button" class="ce-tag selected">Profanity / Abuse</button>
                         <button type="button" class="ce-tag">Harassment / Bullying</button>
@@ -589,9 +590,12 @@
                         <button type="button" class="ce-tag">Spam / Scam (bKash/Nagad)</button>
                     </div>
                     <label class="hs-label" for="rp-details">Details *</label>
-                    <textarea id="rp-details" class="hs-input" rows="4" required placeholder="Describe what happened..."></textarea>
+                    <textarea id="rp-details" class="hs-input" rows="4" required placeholder="Describe what happened (approximate time, behavior, or language used)."></textarea>
                     <label class="hs-check"><input id="rp-block" type="checkbox" checked><span>Block this user so we never match again.</span></label>
-                    <button type="submit" class="hs-btn-primary full">Submit Report</button>
+                    <div class="rp-footer-row">
+                        <span class="muted small">False or abusive reports may result in account action.</span>
+                        <button type="submit" class="rp-submit-red">🚩 Submit Report</button>
+                    </div>
                 </form>
             </div>
         </section>

@@ -631,8 +631,10 @@
 
     function openReportModal(reportedId, context) {
         state.reportContext = { reportedId, context };
-        $('report-details').value = '';
-        $('report-modal').classList.remove('hidden');
+        if ($('rp-partner-id')) $('rp-partner-id').value = reportedId || '';
+        if ($('rp-details')) $('rp-details').value = '';
+        if ($('rp-block')) $('rp-block').checked = true;
+        navigate('report');
     }
 
     // ---------------- Bind Events ----------------
@@ -969,23 +971,34 @@
         $('report-page-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const pid = $('rp-partner-id').value.trim().toUpperCase();
+            const urgency = $('rp-urgency').value || 'Standard';
             const cat = document.querySelector('#rp-categories .ce-tag.selected')?.textContent || 'Other';
-            if (/^USER-\d{6}$/.test(pid)) {
-                try {
-                    await api('/api/reports', {
-                        method: 'POST',
-                        body: JSON.stringify({
-                            reportedId: pid,
-                            context: 'report_page',
-                            reason: cat,
-                            details: $('rp-details').value.trim(),
-                            alsoBlock: $('rp-block').checked
-                        })
-                    });
-                } catch {}
+            const details = $('rp-details').value.trim();
+            const alsoBlock = $('rp-block').checked;
+            const ctx = state.reportContext?.context || 'voice_chat';
+            if (!/^USER-\d{6}$/.test(pid)) {
+                return toast('Please enter a valid Partner ID (e.g. USER-123456).', 'error');
             }
-            toast('Safety report submitted.', 'success');
-            e.target.reset();
+            try {
+                await api('/api/reports', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        reportedId: pid,
+                        context: ctx,
+                        reason: `[${urgency}] ${cat}`,
+                        details,
+                        messageExcerpt: state.lastExcerpt || '',
+                        alsoBlock
+                    })
+                });
+                if (alsoBlock) state.blockedIds.add(pid);
+                toast('Report submitted to Admin Panel!', 'success');
+                e.target.reset();
+                state.reportContext = null;
+                navigate('home');
+            } catch (err) {
+                toast(err.message || 'Could not submit report.', 'error');
+            }
         });
     }
 
