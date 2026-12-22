@@ -130,8 +130,8 @@
         });
         $('mobile-drawer')?.classList.add('hidden');
         document.title = routeName === 'home'
-            ? 'hellostrangers — Random Voice Chat With Strangers'
-            : `${routeName.charAt(0).toUpperCase() + routeName.slice(1)} — hellostrangers`;
+            ? 'HeyStrangersChat — Random Voice Chat With Strangers'
+            : `${routeName.charAt(0).toUpperCase() + routeName.slice(1)} — HeyStrangersChat`;
         if (routeName === 'friends') loadConversations();
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -500,7 +500,7 @@
                 return;
             }
             if (currentYear - year < 18) {
-                errEl.textContent = 'Sorry, hellostrangers is strictly for adults aged 18 and older.';
+                errEl.textContent = 'Sorry, HeyStrangersChat is strictly for adults aged 18 and older.';
                 errEl.classList.remove('hidden');
                 return;
             }
