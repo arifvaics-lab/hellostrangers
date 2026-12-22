@@ -74,9 +74,11 @@
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
         try {
+            // Monitor a cloned stream so AudioContext NEVER interferes with outgoing WebRTC mic track
+            const monitorStream = typeof stream.clone === 'function' ? stream.clone() : new MediaStream(stream.getAudioTracks());
             localAudioCtx = new AudioCtx();
             if (localAudioCtx.state === 'suspended') localAudioCtx.resume().catch(() => {});
-            const source = localAudioCtx.createMediaStreamSource(stream);
+            const source = localAudioCtx.createMediaStreamSource(monitorStream);
             const analyser = localAudioCtx.createAnalyser();
             analyser.fftSize = 256;
             analyser.smoothingTimeConstant = 0.65;
@@ -128,9 +130,11 @@
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
         try {
+            // Monitor a cloned stream so AudioContext NEVER interferes with <audio> playback
+            const monitorStream = typeof stream.clone === 'function' ? stream.clone() : new MediaStream(stream.getAudioTracks());
             voiceAudioCtx = new AudioCtx();
             if (voiceAudioCtx.state === 'suspended') voiceAudioCtx.resume().catch(() => {});
-            const source = voiceAudioCtx.createMediaStreamSource(stream);
+            const source = voiceAudioCtx.createMediaStreamSource(monitorStream);
             const analyser = voiceAudioCtx.createAnalyser();
             analyser.fftSize = 256;
             analyser.smoothingTimeConstant = 0.65;
@@ -138,9 +142,6 @@
             const data = new Uint8Array(analyser.frequencyBinCount);
             const ring = $('ac-avatar-ring');
             const tick = () => {
-                if (voiceAudioCtx && voiceAudioCtx.state === 'suspended') {
-                    voiceAudioCtx.resume().catch(() => {});
-                }
                 analyser.getByteFrequencyData(data);
                 let sum = 0;
                 for (let i = 0; i < data.length; i++) sum += data[i];
@@ -166,10 +167,12 @@
         onRemoteStream: (stream) => {
             const audio = $('ac-remote-audio');
             if (audio) {
+                audio.muted = false;
+                audio.volume = 1.0;
                 audio.srcObject = stream;
                 audio.play().catch(() => {});
             }
-            startVoiceLevelMonitor(stream);
+            setTimeout(() => startVoiceLevelMonitor(stream), 250);
             const hasVideo = stream && stream.getVideoTracks && stream.getVideoTracks().length > 0;
             if (hasVideo) {
                 const rv = $('ac-remote-video');
