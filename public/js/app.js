@@ -279,7 +279,10 @@
             const img = document.createElement('img');
             img.src = msg.mediaData;
             img.className = 'msg-img';
-            img.addEventListener('click', () => window.open(msg.mediaData, '_blank', 'noopener'));
+            img.addEventListener('click', () => {
+                $('lightbox-img').src = msg.mediaData;
+                $('img-lightbox').classList.remove('hidden');
+            });
             b.appendChild(img);
         }
         const meta = document.createElement('div');
@@ -422,6 +425,41 @@
         } catch (err) {
             toast(err.message, 'error');
         }
+    }
+
+    function compressImageForChat(file, cb) {
+        if (!file || !file.type.startsWith('image/')) return cb(null);
+        // Keep animated GIFs as-is if under 2MB
+        if (file.type === 'image/gif' && file.size <= 2 * 1024 * 1024) {
+            const r = new FileReader();
+            r.onload = () => cb(r.result, file.type);
+            r.readAsDataURL(file);
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+            const img = new Image();
+            img.onload = () => {
+                const maxDim = 1080;
+                let { width, height } = img;
+                if (width > maxDim || height > maxDim) {
+                    const ratio = Math.min(maxDim / width, maxDim / height);
+                    width = Math.round(width * ratio);
+                    height = Math.round(height * ratio);
+                }
+                const canvas = document.createElement('canvas');
+                canvas.width = width;
+                canvas.height = height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, width, height);
+                const out = canvas.toDataURL('image/jpeg', 0.82);
+                cb(out, 'image/jpeg');
+            };
+            img.onerror = () => cb(null);
+            img.src = reader.result;
+        };
+        reader.onerror = () => cb(null);
+        reader.readAsDataURL(file);
     }
 
     function appendSystemMessageSafely(feed, text) {
@@ -811,6 +849,13 @@
             e.stopPropagation();
             $('rc-menu-dropdown').classList.toggle('hidden');
         });
+        $('rc-menu-dropdown').querySelectorAll('button.sc-dropdown-item').forEach(btn => {
+            btn.addEventListener('click', () => $('rc-menu-dropdown').classList.add('hidden'));
+        });
+        $('lightbox-close')?.addEventListener('click', () => $('img-lightbox').classList.add('hidden'));
+        $('img-lightbox')?.addEventListener('click', (e) => {
+            if (e.target.id === 'img-lightbox') $('img-lightbox').classList.add('hidden');
+        });
         document.addEventListener('click', (e) => {
             const dd = $('rc-menu-dropdown');
             if (dd && !dd.contains(e.target) && e.target !== $('rc-menu-btn')) dd.classList.add('hidden');
@@ -850,9 +895,10 @@
         $('rc-image-input').addEventListener('change', (e) => {
             const file = e.target.files[0];
             if (!file) return;
-            const reader = new FileReader();
-            reader.onload = () => state.socket.emit('chat:message', { body: '', mediaData: reader.result, mediaType: file.type });
-            reader.readAsDataURL(file);
+            compressImageForChat(file, (mediaData, mediaType) => {
+                if (!mediaData) return toast('Could not process image.', 'error');
+                state.socket.emit('chat:message', { body: '', mediaData, mediaType });
+            });
             e.target.value = '';
         });
 
