@@ -720,12 +720,15 @@ async function createApp() {
             try {
                 const result = await matchmaker.findMatch(userId, mode, onlineUsers);
                 if (!result.matched) {
+                    console.log(`[match] ${userId} waiting in ${mode} queue (pos ${result.queuePosition}, online ${onlineUsers.size})`);
                     socket.emit('match:waiting', { mode, queuePosition: result.queuePosition });
                     broadcastOnlineStats(io);
                     return;
                 }
+                console.log(`[match] Paired ${result.room.users.join(' <-> ')} in ${mode} (${result.room.id})`);
                 await emitMatched(result.room);
             } catch (err) {
+                console.error('[match] Error:', err);
                 socket.emit('app:error', { message: err.message || 'Could not start matchmaking.' });
             }
         });

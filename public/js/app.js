@@ -149,10 +149,19 @@
     }
 
     // ---------------- Live Counts & Call Timer ----------------
-    function updateOnlineCounts(count) {
+    function updateOnlineCounts(count, stats = null) {
         const v = String(count);
         if ($('home-online-count')) $('home-online-count').textContent = v;
         if ($('rc-online-count')) $('rc-online-count').textContent = v;
+        if (stats && !state.room && state.roomMode === 'voice') {
+            const q = Number(stats.queuedVoice || 0);
+            const sub = $('ac-sub-status');
+            if (sub && $('ac-status-text')?.textContent === 'Searching...') {
+                sub.textContent = q > 1
+                    ? `Matching now (${q} in voice queue)...`
+                    : `Waiting for someone to join voice (${count} online on site)`;
+            }
+        }
     }
 
     function startTimer() {
@@ -272,20 +281,41 @@
         feed.scrollTop = feed.scrollHeight;
     }
 
+    function emitWhenConnected(event, payload) {
+        if (!state.socket) return;
+        if (state.socket.connected) {
+            state.socket.emit(event, payload);
+        } else {
+            state.socket.once('connect', () => {
+                state.socket.emit(event, payload);
+            });
+        }
+    }
+
     // ---------------- Actions ----------------
-    async function startVoiceMatch(directTargetId = null) {
+    function startVoiceMatch(directTargetId = null) {
         state.roomMode = 'voice';
         navigate('voice');
         setVoiceState('waiting');
-        try {
-            await rtc.startLocalPreview('voice');
-        } catch {
-            // Permission error toast shown by WebRTCManager
-        }
+        // Emit matchmaking immediately so users never get stuck waiting on slow mic prompts
         if (directTargetId) {
-            state.socket.emit('match:direct', { targetUserId: directTargetId, mode: 'voice' });
+            emitWhenConnected('match:direct', { targetUserId: directTargetId, mode: 'voice' });
         } else {
-            state.socket.emit('match:join', { mode: 'voice' });
+            emitWhenConnected('match:join', { mode: 'voice' });
+        }
+        // Request microphone concurrently
+        if (!rtc.localStream || rtc.mode !== 'voice') {
+            rtc.startLocalPreview('voice').then(() => {
+                // If already paired before mic finished, attach audio track now
+                if (rtc.pc && rtc.localStream) {
+                    const aTrack = rtc.localStream.getAudioTracks()[0];
+                    if (aTrack) {
+                        const sender = rtc.pc.getSenders().find(s => s.track && s.track.kind === 'audio');
+                        if (sender) sender.replaceTrack(aTrack).catch(() => {});
+                        else rtc.pc.addTrack(aTrack, rtc.localStream);
+                    }
+                }
+            }).catch(() => {});
         }
     }
 
@@ -297,7 +327,7 @@
         $('rc-partner-sub').textContent = '';
         setChatControls(false);
         appendSystemMsg($('rc-messages'), 'Looking for a stranger...');
-        state.socket.emit('match:join', { mode: 'text' });
+        emitWhenConnected('match:join', { mode: 'text' });
     }
 
     // ---------------- Friends / PM ----------------
@@ -368,7 +398,9 @@
         state.socket = socket;
         rtc.setSocket(socket);
 
-        socket.on('stats:online', (d) => updateOnlineCounts(d.onlineUsers || 0));
+        socket.on('stats:online', (d) => {
+            updateOnlineCounts(d.onlineUsers || 0, d);
+        });
         socket.on('app:error', ({ message }) => toast(message || 'Something went wrong.', 'error'));
         socket.on('session:banned', ({ reason }) => {
             $('banned-reason').textContent = reason || 'Session suspended.';
@@ -384,8 +416,10 @@
         });
 
         socket.on('match:waiting', ({ mode }) => {
-            if (mode === 'voice') setVoiceState('waiting');
-            else if (mode === 'text') {
+            if (mode === 'voice') {
+                setVoiceState('waiting');
+                $('ac-sub-status').textContent = 'Waiting for another user to tap Start Voice Chat...';
+            } else if (mode === 'text') {
                 $('rc-messages').innerHTML = '';
                 appendSystemMsg($('rc-messages'), 'Looking for a stranger...');
                 setChatControls(false);
