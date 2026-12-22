@@ -47,6 +47,48 @@
         initPromise: null
     };
 
+    // Real-time Web Audio voice activity detector for partner's avatar ring
+    let voiceAudioCtx = null;
+    let voiceRafId = null;
+    function stopVoiceLevelMonitor() {
+        if (voiceRafId) {
+            cancelAnimationFrame(voiceRafId);
+            voiceRafId = null;
+        }
+        if (voiceAudioCtx) {
+            voiceAudioCtx.close().catch(() => {});
+            voiceAudioCtx = null;
+        }
+        $('ac-avatar-ring')?.classList.remove('speaking');
+    }
+
+    function startVoiceLevelMonitor(stream) {
+        stopVoiceLevelMonitor();
+        if (!stream || !stream.getAudioTracks || !stream.getAudioTracks().length) return;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        try {
+            voiceAudioCtx = new AudioCtx();
+            const source = voiceAudioCtx.createMediaStreamSource(stream);
+            const analyser = voiceAudioCtx.createAnalyser();
+            analyser.fftSize = 256;
+            source.connect(analyser);
+            const data = new Uint8Array(analyser.frequencyBinCount);
+            const ring = $('ac-avatar-ring');
+            const tick = () => {
+                analyser.getByteFrequencyData(data);
+                let sum = 0;
+                for (let i = 0; i < data.length; i++) sum += data[i];
+                const avg = sum / data.length;
+                if (ring) ring.classList.toggle('speaking', avg > 14);
+                voiceRafId = requestAnimationFrame(tick);
+            };
+            tick();
+        } catch {
+            stopVoiceLevelMonitor();
+        }
+    }
+
     const rtc = new WebRTCManager({
         socket: null,
         onStatus: handleRtcStatus,
@@ -56,6 +98,7 @@
                 audio.srcObject = stream;
                 audio.play().catch(() => {});
             }
+            startVoiceLevelMonitor(stream);
             const hasVideo = stream && stream.getVideoTracks && stream.getVideoTracks().length > 0;
             if (hasVideo) {
                 const rv = $('ac-remote-video');
@@ -219,12 +262,11 @@
         if (connState === 'connected') {
             pill.classList.add('connected');
             $('ac-status-text').textContent = 'Voice Connected';
-            $('ac-avatar-ring').classList.add('speaking');
             $('ac-sub-status').textContent = 'Connected · Relay-assisted clear audio';
         } else if (connState === 'disconnected' || connState === 'failed') {
             pill.classList.remove('connected');
             $('ac-status-text').textContent = 'Reconnecting...';
-            $('ac-avatar-ring').classList.remove('speaking');
+            stopVoiceLevelMonitor();
         }
     }
 
@@ -575,6 +617,7 @@
         socket.on('match:partner-left', ({ reason }) => {
             const prev = state.room?.partner || state.lastPartner;
             const mode = state.roomMode;
+            stopVoiceLevelMonitor();
             resetCallVideoUI();
             rtc.shutdown();
             stopTimer();
@@ -804,6 +847,7 @@
         $('ac-end-btn').addEventListener('click', () => {
             const prev = state.room?.partner || state.lastPartner;
             state.socket.emit('match:leave');
+            stopVoiceLevelMonitor();
             resetCallVideoUI();
             rtc.shutdown();
             stopTimer();

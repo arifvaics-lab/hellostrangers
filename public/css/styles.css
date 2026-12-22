@@ -574,8 +574,16 @@ textarea.hs-input { resize: vertical; }
     display: flex; flex-direction: column; align-items: center; text-align: center;
     padding: 40px 10px 26px; gap: 10px;
 }
-.vc-avatar-ring { padding: 6px; border-radius: 50%; border: 2px solid transparent; transition: all 0.25s; }
-.vc-avatar-ring.speaking { border-color: #10b981; box-shadow: 0 0 28px rgba(16, 185, 129, 0.35); }
+.vc-avatar-ring { padding: 6px; border-radius: 50%; border: 2px solid transparent; transition: border-color 0.15s, box-shadow 0.15s, transform 0.1s; }
+.vc-avatar-ring.speaking {
+    border-color: #10b981;
+    box-shadow: 0 0 28px rgba(16, 185, 129, 0.55);
+    animation: voiceRingPulse 0.45s ease-in-out infinite alternate;
+}
+@keyframes voiceRingPulse {
+    0% { transform: scale(1); box-shadow: 0 0 14px rgba(16, 185, 129, 0.4); }
+    100% { transform: scale(1.07); box-shadow: 0 0 32px rgba(16, 185, 129, 0.75); }
+}
 .vc-avatar {
     width: 112px; height: 112px; border-radius: 50%;
     background: #0d9488; display: flex; align-items: center; justify-content: center;
