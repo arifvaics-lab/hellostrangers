@@ -907,3 +907,48 @@ html[data-theme="dark"] .hs-input {
     background: rgba(8, 16, 13, 0.8);
     border-color: rgba(134, 239, 172, 0.14);
 }
+
+
+/* Mobile-comfortable & cross-device polish */
+html, body {
+    min-height: 100dvh;
+    -webkit-tap-highlight-color: transparent;
+}
+button, a, input, select, textarea {
+    touch-action: manipulation;
+}
+.hs-main {
+    min-height: calc(100dvh - var(--header-h) - 68px);
+    padding-bottom: calc(36px + env(safe-area-inset-bottom));
+}
+@media (max-width: 600px) {
+    .hs-main { padding: 14px 12px calc(24px + env(safe-area-inset-bottom)); }
+    .hs-header-inner { padding: 0 12px; }
+    .hs-header-online { padding: 4px 10px; font-size: 0.76rem; }
+    .hs-primary-cta { width: 100%; min-width: 0; padding: 16px 24px; }
+    .vc-card {
+        min-height: calc(100dvh - 110px);
+        padding: 14px 14px calc(16px + env(safe-area-inset-bottom));
+        border-radius: 18px;
+    }
+    .vc-controls {
+        gap: 8px;
+        width: 100%;
+    }
+    .vc-pill-btn {
+        flex: 1;
+        min-height: 46px;
+        padding: 12px 10px !important;
+        font-size: 0.88rem;
+    }
+    .sc-shell {
+        height: calc(100dvh - 96px);
+        min-height: 460px;
+        border-radius: 18px;
+    }
+    .sc-pill-btn { padding: 11px 16px; font-size: 0.88rem; }
+    .age-card { padding: 20px 18px; }
+    .ce-card { padding: 24px 16px; }
+    .ce-actions { width: 100%; }
+    .ce-btn-primary, .ce-btn-amber { width: 100%; }
+}

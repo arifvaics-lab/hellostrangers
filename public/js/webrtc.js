@@ -204,6 +204,13 @@
             if (this.localStream) {
                 this.localStream.getAudioTracks().forEach(t => { t.enabled = this.audioEnabled; });
             }
+            if (this.pc) {
+                this.pc.getSenders().forEach(s => {
+                    if (s.track && s.track.kind === 'audio') {
+                        s.track.enabled = this.audioEnabled;
+                    }
+                });
+            }
             this.emitMediaState();
             return this.audioEnabled;
         }
