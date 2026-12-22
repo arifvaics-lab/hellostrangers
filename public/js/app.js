@@ -931,6 +931,13 @@
         });
 
         connectSocket();
+
+        // If user reloaded directly on #/voice or #/chat, trigger matching automatically
+        if (state.activeRoute === 'voice' && !state.room) {
+            requireAgeThen(() => startVoiceMatch());
+        } else if (state.activeRoute === 'chat' && !state.room) {
+            requireAgeThen(startTextMatch);
+        }
     }
 
     init();
