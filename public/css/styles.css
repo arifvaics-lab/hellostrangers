@@ -952,3 +952,17 @@ button, a, input, select, textarea {
     .ce-actions { width: 100%; }
     .ce-btn-primary, .ce-btn-amber { width: 100%; }
 }
+
+
+/* Friends & Messages layout centering & height polish */
+.pm-layout {
+    width: 100%;
+    height: min(600px, calc(100dvh - 150px));
+}
+.pm-thread {
+    min-height: 0;
+    height: 100%;
+}
+.pm-thread .messages-feed {
+    min-height: 0;
+}

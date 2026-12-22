@@ -364,14 +364,19 @@
                 item.className = `convo-item ${state.activePmPeer?.userId === c.peerId ? 'active' : ''}`;
                 item.innerHTML = `
                     <span class="vc-avatar sm" style="width:36px;height:36px;font-size:1.1rem;background:${escapeHtml(c.avatarColor || '#0d9488')}">${escapeHtml(c.avatarIcon || '🌸')}</span>
-                    <div>
+                    <div style="flex:1;min-width:0;">
                         <div style="font-weight:600;font-size:0.88rem;">${escapeHtml(c.displayAlias)}</div>
                         <div class="muted small">${c.isOnline ? 'Online' : 'Offline'}</div>
                     </div>
+                    ${c.unreadCount > 0 ? `<span class="badge-dot">${c.unreadCount}</span>` : ''}
                 `;
                 item.addEventListener('click', () => openPmThread(c.peerId));
                 list.appendChild(item);
             });
+            // Auto-open the first friend conversation if none is selected yet
+            if (!state.activePmPeer && state.conversations.length > 0) {
+                openPmThread(state.conversations[0].peerId);
+            }
         } catch {}
     }
 
@@ -390,7 +395,16 @@
             const feed = $('pm-messages');
             feed.innerHTML = '';
             data.messages.forEach(m => appendMsg(feed, m, m.senderId === state.user.userId));
-            loadConversations();
+            // Refresh unread count & sidebar highlight without infinite loop
+            const conv = state.conversations.find(c => c.peerId === peerId);
+            if (conv) conv.unreadCount = 0;
+            let unread = 0;
+            state.conversations.forEach(c => { unread += c.unreadCount || 0; });
+            const badge = $('nav-pm-badge');
+            if (badge) {
+                badge.textContent = String(unread);
+                badge.classList.toggle('hidden', unread <= 0);
+            }
         } catch (err) {
             toast(err.message, 'error');
         }
