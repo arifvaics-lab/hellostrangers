@@ -1007,3 +1007,23 @@ button, a, input, select, textarea {
     color: #fff;
     border: 1px solid rgba(255, 255, 255, 0.25);
 }
+
+
+/* Fix mobile input flex overflow so Send button never clips on small phones */
+.sc-bottom-bar,
+.chat-composer {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+.sc-input,
+.composer-input {
+    flex: 1 1 0%;
+    min-width: 0;
+    width: 100%;
+}
+.sc-pill-btn,
+.sc-send-btn,
+.hs-btn-sm-primary {
+    flex-shrink: 0;
+}
