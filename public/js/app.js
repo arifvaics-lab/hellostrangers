@@ -49,11 +49,17 @@
         onStatus: handleRtcStatus,
         onRemoteStream: (stream) => {
             const audio = $('ac-remote-audio');
-            if (audio) audio.srcObject = stream;
+            if (audio) {
+                audio.srcObject = stream;
+                audio.play().catch(() => {});
+            }
             const hasVideo = stream && stream.getVideoTracks && stream.getVideoTracks().length > 0;
             if (hasVideo) {
                 const rv = $('ac-remote-video');
-                if (rv) rv.srcObject = stream;
+                if (rv) {
+                    rv.srcObject = stream;
+                    rv.play().catch(() => {});
+                }
                 $('ac-video-stage')?.classList.remove('hidden');
                 $('ac-avatar-ring')?.classList.add('hidden');
             }
@@ -458,10 +464,14 @@
                 navigate('voice');
                 setVoiceState('connected', partner);
                 startTimer();
+                if (!rtc.localStream || rtc.mode !== 'voice') {
+                    await rtc.startLocalPreview('voice').catch(() => {});
+                }
                 try {
-                    if (!rtc.localStream || rtc.mode !== 'voice') await rtc.startLocalPreview('voice');
                     await rtc.createPeerConnection(roomId, isInitiator);
-                } catch {}
+                } catch (err) {
+                    toast('Could not initialize voice connection.', 'error');
+                }
             } else {
                 navigate('chat');
                 $('rc-messages').innerHTML = '';

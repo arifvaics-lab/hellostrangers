@@ -27,6 +27,7 @@
             this.videoEnabled = true;
             this.pendingCandidates = [];
             this.reconnectTimer = null;
+            this._previewPromise = null;
         }
 
         setIceServers(servers) {
@@ -40,6 +41,9 @@
         }
 
         async startLocalPreview(mode, localVideoEl = null) {
+            if (this._previewPromise && this.mode === mode) {
+                return this._previewPromise;
+            }
             this.mode = mode;
             const isVideo = mode === 'video';
             const q = QUALITY_PRESETS[this.quality] || QUALITY_PRESETS.medium;
@@ -65,32 +69,37 @@
                     : false
             };
 
-            try {
-                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                    throw new Error('Your browser does not support WebRTC media access (HTTPS required on remote hosts).');
+            this._previewPromise = (async () => {
+                try {
+                    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                        throw new Error('Your browser does not support WebRTC media access (HTTPS required on remote hosts).');
+                    }
+                    this.stopLocalStream();
+                    this.localStream = await navigator.mediaDevices.getUserMedia(constraints);
+                    this.audioEnabled = true;
+                    this.videoEnabled = isVideo;
+                    if (localVideoEl && isVideo) {
+                        localVideoEl.srcObject = this.localStream;
+                    }
+                    return this.localStream;
+                } catch (err) {
+                    let msg = 'Could not access microphone/camera.';
+                    if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+                        msg = isVideo
+                            ? 'Camera/microphone permission was denied. Please allow access in browser settings.'
+                            : 'Microphone permission was denied. Please allow access in browser settings.';
+                    } else if (err.name === 'NotFoundError') {
+                        msg = isVideo ? 'No camera or microphone found on this device.' : 'No microphone found on this device.';
+                    } else if (err.message) {
+                        msg = err.message;
+                    }
+                    this.onError(msg);
+                    throw new Error(msg);
+                } finally {
+                    this._previewPromise = null;
                 }
-                this.stopLocalStream();
-                this.localStream = await navigator.mediaDevices.getUserMedia(constraints);
-                this.audioEnabled = true;
-                this.videoEnabled = isVideo;
-                if (localVideoEl && isVideo) {
-                    localVideoEl.srcObject = this.localStream;
-                }
-                return this.localStream;
-            } catch (err) {
-                let msg = 'Could not access microphone/camera.';
-                if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
-                    msg = isVideo
-                        ? 'Camera/microphone permission was denied. Please allow access in browser settings.'
-                        : 'Microphone permission was denied. Please allow access in browser settings.';
-                } else if (err.name === 'NotFoundError') {
-                    msg = isVideo ? 'No camera or microphone found on this device.' : 'No microphone found on this device.';
-                } else if (err.message) {
-                    msg = err.message;
-                }
-                this.onError(msg);
-                throw new Error(msg);
-            }
+            })();
+            return this._previewPromise;
         }
 
         async listMicrophones() {
@@ -305,6 +314,10 @@
         }
 
         async handleOffer(roomId, sdp) {
+            // If mic prompt is currently in progress, wait briefly so our audio track is included in the answer
+            if (this._previewPromise) {
+                await this._previewPromise.catch(() => {});
+            }
             if (!this.pc || this.roomId !== roomId) {
                 await this.createPeerConnection(roomId, false);
             }
