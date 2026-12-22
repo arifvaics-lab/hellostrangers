@@ -1061,3 +1061,94 @@ button, a, input, select, textarea {
     transition: background 0.15s;
 }
 .rp-submit-red:hover { background: #dc2626; }
+
+
+/* Finding Someone Waiting Screen */
+.searching-card {
+    max-width: 640px;
+    margin: 34px auto;
+    padding: 52px 28px 44px;
+    background: rgba(14, 23, 19, 0.92);
+    border: 1px solid rgba(134, 239, 172, 0.14);
+    border-radius: 20px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    box-shadow: var(--shadow);
+}
+.search-rings {
+    position: relative;
+    width: 128px;
+    height: 128px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 24px;
+}
+.s-ring {
+    position: absolute;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    animation: searchPulse 2.4s ease-out infinite;
+}
+.s-ring.r1 { inset: 14px; }
+.s-ring.r2 { inset: 0; animation-delay: 0.9s; }
+@keyframes searchPulse {
+    0% { transform: scale(0.92); opacity: 0.7; }
+    100% { transform: scale(1.08); opacity: 0.15; }
+}
+.search-mic-core {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: #ffffff;
+    color: #090b10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 10px 30px rgba(255, 255, 255, 0.2);
+    position: relative;
+    z-index: 2;
+}
+.search-title {
+    margin: 0 0 8px;
+    font-size: 1.9rem;
+    font-weight: 800;
+    color: #ffffff;
+    letter-spacing: -0.02em;
+}
+.search-sub {
+    margin: 0 0 22px;
+    color: var(--text-secondary);
+    font-size: 0.96rem;
+}
+.search-pills {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 26px;
+}
+.s-pill {
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    font-size: 0.82rem;
+    color: #d1d5db;
+}
+.search-cancel-btn {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #f3f4f6;
+    font-family: inherit;
+    font-size: 0.92rem;
+    font-weight: 600;
+    padding: 11px 24px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+.search-cancel-btn:hover { background: rgba(255, 255, 255, 0.12); }

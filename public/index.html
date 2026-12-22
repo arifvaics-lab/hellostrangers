@@ -145,8 +145,30 @@
 
         <!-- ================= VOICE CALL (#/voice) ================= -->
         <section id="view-voice" class="view">
-            <!-- Searching / Active Voice Card -->
-            <div id="ac-call-card" class="vc-card">
+            <!-- Searching / Waiting Card (shown when no partner matched yet) -->
+            <div id="ac-searching-card" class="searching-card">
+                <div class="search-rings" aria-hidden="true">
+                    <span class="s-ring r1"></span>
+                    <span class="s-ring r2"></span>
+                    <div class="search-mic-core">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+                    </div>
+                </div>
+
+                <h2 class="search-title">Finding someone...</h2>
+                <p class="search-sub">Waiting for another real user to join the voice queue.</p>
+
+                <div class="search-pills">
+                    <span id="ac-wait-timer" class="s-pill mono">00:00</span>
+                    <span id="ac-queue-pill" class="s-pill">0 waiting</span>
+                    <span id="ac-search-online-pill" class="s-pill">0 online</span>
+                </div>
+
+                <button type="button" id="ac-cancel-search-btn" class="search-cancel-btn">✕ Cancel</button>
+            </div>
+
+            <!-- Active Voice Card (shown when matched) -->
+            <div id="ac-call-card" class="vc-card hidden">
                 <div class="vc-top">
                     <span id="ac-status-pill" class="vc-status-pill idle">
                         <span class="vc-dot"></span>

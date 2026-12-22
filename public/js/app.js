@@ -163,14 +163,28 @@
         if ($('home-online-count')) $('home-online-count').textContent = v;
         if ($('header-online-count')) $('header-online-count').textContent = v;
         if ($('rc-online-count')) $('rc-online-count').textContent = v;
-        if (stats && !state.room && state.roomMode === 'voice') {
+        if ($('ac-search-online-pill')) $('ac-search-online-pill').textContent = `${v} online`;
+        if (stats && $('ac-queue-pill')) {
             const q = Number(stats.queuedVoice || 0);
-            const sub = $('ac-sub-status');
-            if (sub && $('ac-status-text')?.textContent === 'Searching...') {
-                sub.textContent = q > 1
-                    ? `Matching now (${q} in voice queue)...`
-                    : `Waiting for someone to join voice (${count} online on site)`;
-            }
+            const others = Math.max(0, q - 1);
+            $('ac-queue-pill').textContent = others === 1 ? '1 other waiting' : `${others} waiting`;
+        }
+    }
+
+    function startWaitTimer() {
+        stopWaitTimer();
+        let sec = 0;
+        if ($('ac-wait-timer')) $('ac-wait-timer').textContent = '00:00';
+        state.waitTimer = setInterval(() => {
+            sec++;
+            if ($('ac-wait-timer')) $('ac-wait-timer').textContent = formatDuration(sec);
+        }, 1000);
+    }
+
+    function stopWaitTimer() {
+        if (state.waitTimer) {
+            clearInterval(state.waitTimer);
+            state.waitTimer = null;
         }
     }
 
@@ -206,23 +220,17 @@
     }
 
     function setVoiceState(mode, partner = null) {
+        const searchCard = $('ac-searching-card');
         const callCard = $('ac-call-card');
         const endedCard = $('ac-ended-card');
         if (mode === 'waiting') {
             endedCard.classList.add('hidden');
-            callCard.classList.remove('hidden');
-            $('ac-status-pill').classList.remove('connected');
-            $('ac-status-text').textContent = 'Searching...';
-            $('ac-partner-name').textContent = 'Finding a stranger...';
-            $('ac-partner-avatar').textContent = '🎧';
-            $('ac-partner-avatar').style.background = '#0d9488';
-            $('ac-sub-status').textContent = 'Waiting for an available listener...';
-            $('ac-timer').textContent = '00:00';
-            $('ac-report-btn').disabled = true;
-            $('ac-add-friend-btn').disabled = true;
-            $('ac-input').disabled = true;
-            $('ac-send-btn').disabled = true;
+            callCard.classList.add('hidden');
+            searchCard?.classList.remove('hidden');
+            startWaitTimer();
         } else if (mode === 'connected' && partner) {
+            stopWaitTimer();
+            searchCard?.classList.add('hidden');
             endedCard.classList.add('hidden');
             callCard.classList.remove('hidden');
             $('ac-status-pill').classList.add('connected');
@@ -237,6 +245,8 @@
             $('ac-send-btn').disabled = false;
             $('ac-messages').innerHTML = '';
         } else if (mode === 'ended') {
+            stopWaitTimer();
+            searchCard?.classList.add('hidden');
             callCard.classList.add('hidden');
             endedCard.classList.remove('hidden');
             const name = partner?.displayAlias || 'Stranger';
@@ -774,6 +784,12 @@
                 ? '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>'
                 : '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="1" y1="1" x2="23" y2="23"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"/><path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>';
             toast(on ? 'Microphone unmuted' : 'Microphone muted');
+        });
+        $('ac-cancel-search-btn')?.addEventListener('click', () => {
+            stopWaitTimer();
+            state.socket?.emit('match:leave');
+            rtc.shutdown();
+            navigate('home');
         });
         $('ac-end-btn').addEventListener('click', () => {
             const prev = state.room?.partner || state.lastPartner;
