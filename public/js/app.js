@@ -499,12 +499,14 @@
         socket.on('match:partner-left', ({ reason }) => {
             const prev = state.room?.partner || state.lastPartner;
             const mode = state.roomMode;
-            rtc.closePeer();
+            resetCallVideoUI();
+            rtc.shutdown();
             stopTimer();
             state.room = null;
             if (mode === 'voice') {
                 $('ac-remote-audio').srcObject = null;
                 $('ac-avatar-ring').classList.remove('speaking');
+                toast(reason === 'next' ? 'Partner moved to next stranger.' : 'Partner ended the call.');
                 setVoiceState('ended', prev);
             } else {
                 appendSystemMsg($('rc-messages'), 'Stranger disconnected.');
@@ -546,6 +548,22 @@
             if (state.activePmPeer?.userId === message.recipientId) appendMsg($('pm-messages'), message, true);
             loadConversations();
         });
+    }
+
+    function resetCallVideoUI() {
+        $('ac-cam-btn')?.classList.remove('on');
+        const lv = $('ac-local-video');
+        if (lv) lv.srcObject = null;
+        const rv = $('ac-remote-video');
+        if (rv) rv.srcObject = null;
+        $('ac-video-stage')?.classList.add('hidden');
+        $('ac-avatar-ring')?.classList.remove('hidden');
+        if (rtc.localStream) {
+            rtc.localStream.getVideoTracks().forEach(t => {
+                t.stop();
+                rtc.localStream.removeTrack(t);
+            });
+        }
     }
 
     function openReportModal(reportedId, context) {
@@ -619,23 +637,6 @@
                 errEl.classList.remove('hidden');
             }
         });
-
-        // Helper to cleanly turn off video preview inside call card
-        function resetCallVideoUI() {
-            $('ac-cam-btn')?.classList.remove('on');
-            const lv = $('ac-local-video');
-            if (lv) lv.srcObject = null;
-            const rv = $('ac-remote-video');
-            if (rv) rv.srcObject = null;
-            $('ac-video-stage')?.classList.add('hidden');
-            $('ac-avatar-ring')?.classList.remove('hidden');
-            if (rtc.localStream) {
-                rtc.localStream.getVideoTracks().forEach(t => {
-                    t.stop();
-                    rtc.localStream.removeTrack(t);
-                });
-            }
-        }
 
         // Video Camera toggle button inside Voice Call controls
         $('ac-cam-btn')?.addEventListener('click', async () => {
@@ -713,7 +714,7 @@
             const prev = state.room?.partner || state.lastPartner;
             state.socket.emit('match:leave');
             resetCallVideoUI();
-            rtc.closePeer();
+            rtc.shutdown();
             stopTimer();
             $('ac-remote-audio').srcObject = null;
             $('ac-avatar-ring').classList.remove('speaking');
@@ -942,6 +943,10 @@
         });
         window.addEventListener('online', () => {
             if (state.socket && !state.socket.connected) state.socket.connect();
+        });
+        window.addEventListener('beforeunload', () => {
+            if (state.socket?.connected) state.socket.emit('match:leave');
+            rtc.shutdown();
         });
 
         connectSocket();
