@@ -625,7 +625,7 @@ async function createApp() {
         }
     });
 
-    io.on('connection', async (socket) => {
+    io.on('connection', (socket) => {
         const userId = socket.userId;
         socketToUser.set(socket.id, userId);
 
@@ -636,7 +636,9 @@ async function createApp() {
             onlineUsers.set(userId, userLive);
         }
         userLive.sockets.add(socket.id);
-        await store.setUserOnline(userId, true);
+
+        // Update DB online status asynchronously so event listeners attach synchronously
+        store.setUserOnline(userId, true).catch(err => console.error('[presence] Error:', err.message));
 
         if (wasOffline) {
             socket.broadcast.emit('presence:update', {
